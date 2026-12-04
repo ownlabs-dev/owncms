@@ -149,3 +149,27 @@ func (s Schema) Title(values map[string]any, languages ...string) string {
 	}
 	return ""
 }
+
+// Localize returns values in one language: each translatable field holds
+// its value in lang, else in fallback, else it is left out. Fields that are
+// not translatable stay as they are.
+func (s Schema) Localize(values map[string]any, lang, fallback string) map[string]any {
+	out := map[string]any{}
+	for _, f := range s.Fields {
+		v, ok := values[f.Key]
+		if !ok {
+			continue
+		}
+		if !f.Translatable {
+			out[f.Key] = v
+			continue
+		}
+		m, _ := v.(map[string]any)
+		if lv, ok := m[lang]; ok {
+			out[f.Key] = lv
+		} else if lv, ok := m[fallback]; ok {
+			out[f.Key] = lv
+		}
+	}
+	return out
+}

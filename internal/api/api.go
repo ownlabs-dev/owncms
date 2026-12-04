@@ -97,6 +97,7 @@ var routeGroups = []func(*Server, *http.ServeMux){
 	(*Server).typeRoutes,
 	(*Server).entryRoutes,
 	(*Server).revisionRoutes,
+	(*Server).keyRoutes,
 }
 
 // Handler returns the API routes (everything below /api/).

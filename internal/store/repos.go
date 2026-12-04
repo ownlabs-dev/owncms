@@ -134,6 +134,22 @@ type tokenRow struct {
 	ExpiresAt  *time.Time
 }
 
+// contentKeyRow is a key a website uses to read a site's content through
+// the read API (/content/...): Kind "read" reads what is published (needed
+// when the site is not public), "preview" also the drafts. Hash is the hex
+// SHA-256 of the key; the key itself is never stored. CreatedBy names the
+// actor as the activity log does. It goes with its site.
+type contentKeyRow struct {
+	ID         string
+	SiteID     string `db:",ref=sites,cascade,index"`
+	Name       string
+	Kind       string
+	Hash       string `db:",unique"`
+	CreatedAt  time.Time
+	CreatedBy  string
+	LastUsedAt *time.Time
+}
+
 // activityRow: Seq numbers the entries in the order they were written.
 type activityRow struct {
 	ID     string
@@ -154,6 +170,7 @@ type repos struct {
 	types     *ablage.Repository[contentTypeRow]
 	entries   *ablage.Repository[entryRow]
 	revisions *ablage.Repository[revisionRow]
+	keys      *ablage.Repository[contentKeyRow]
 }
 
 func newRepos(st ablage.Store) (repos, error) {
@@ -181,6 +198,8 @@ func newRepos(st ablage.Store) (repos, error) {
 	add(err)
 	r.revisions, err = ablage.NewRepository[revisionRow](st, "revisions", ablage.WithUniqueIndex("entry_id", "number"))
 	add(err)
+	r.keys, err = ablage.NewRepository[contentKeyRow](st, "content_keys")
+	add(err)
 	return r, errors.Join(errs...)
 }
 
@@ -195,6 +214,7 @@ func (r repos) with(tx ablage.Store) repos {
 		types:     r.types.With(tx),
 		entries:   r.entries.With(tx),
 		revisions: r.revisions.With(tx),
+		keys:      r.keys.With(tx),
 	}
 }
 

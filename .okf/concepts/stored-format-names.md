@@ -3,7 +3,7 @@ type: Concept
 title: Stored-format names
 description: Names that are part of stored data, cookies or clients' configuration and must never change once released.
 tags: [compatibility, stored-format]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T17:00:00Z }
 sources:
   - id: api-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/api/api.go
@@ -18,6 +18,8 @@ sources:
 | Name | Where | Breaks if changed |
 |------|-------|-------------------|
 | `ocm_` | prefix of access tokens | every token in use; secret scanners |
+| `ocmr_`, `ocmp_` | prefixes of a site's read keys and preview keys | every key in use; secret scanners |
+| `/content/<site>/…`, its parameters (`lang`, `sort`, `limit`, `offset`, `filter.<field>`, `resolve`) and the JSON members of its answers | the read API | every website that reads content |
 | `owncms_session`, `__Host-owncms_session` | session cookie | everyone is signed out |
 | `X-Owncms-Request`, `X-Owncms-Build` | request and answer headers | the web interface and scripts |
 | `password_change_required` | error code for programs | the web interface's step to choose a password |

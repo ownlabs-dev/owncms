@@ -76,6 +76,11 @@ export function describeDetail({ action, detail }: Pick<Activity, 'action' | 'de
         .join(' · ')
     case 'site.delete':
       return ''
+    case 'key.create':
+    case 'key.delete':
+      if (detail === 'read') return 'Reads what is published'
+      if (detail === 'preview') return 'Also reads drafts, for previews'
+      return capitalize(detail)
     case 'type.create':
       return detail.replace(/^key /, 'Short name ')
     case 'type.update':
@@ -143,6 +148,10 @@ export function describeActivity({ actor, action, target }: Entry): string {
       return about(target, (t) => `${who} changed the site ${t}`, `${who} changed a site`)
     case 'site.delete':
       return about(target, (t) => `${who} deleted the site ${t}`, `${who} deleted a site`)
+    case 'key.create':
+      return about(target, (t) => `${who} made the key for websites ${t}`, `${who} made a key for websites`)
+    case 'key.delete':
+      return about(target, (t) => `${who} revoked the key for websites ${t}`, `${who} revoked a key for websites`)
     case 'type.create':
       return about(target, (t) => `${who} added the content type ${t}`, `${who} added a content type`)
     case 'type.update':

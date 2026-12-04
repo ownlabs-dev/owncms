@@ -32,6 +32,7 @@ cmd/owncms/            entry point: serve, version, admin reset-password; flags 
 internal/control/      the single place where operations and permission checks live (Actor)
 internal/api/          the administration HTTP API below /api/ (cookie + CSRF header, or an access token)
 internal/mcp/          the endpoint for AI programs at /api/mcp (access tokens only), tools on top of internal/control
+internal/content/      the read API for websites at /content/<site>/ (JSON, Markdown, llms.txt; read and preview keys)
 internal/store/        data in ablage repositories (repos.go), SQLite or Postgres; storetest/ runs tests on every database
 internal/webui/        serves the embedded web interface (build tag webui; dist/ is built from web/)
 internal/timeouts/     time limits of the HTTP server
@@ -62,7 +63,7 @@ CONTRIBUTING.md        building, testing, running it locally; SECURITY.md: repor
   Never rename or retype a field. No joins: batch-load related rows. Inside
   a transaction use only the repositories bound to it.
 - **Stored-format names are frozen once released:** the token prefix
-  `ocm_`, the cookies `owncms_session`/`__Host-owncms_session`, the headers
+  `ocm_`, the key prefixes `ocmr_`/`ocmp_`, the read API's paths and parameters, the cookies `owncms_session`/`__Host-owncms_session`, the headers
   `X-Owncms-Request`/`X-Owncms-Build`, the attempt-counter keys `owncms:…`
   and the purpose strings of sealed secrets
   ([list](.okf/concepts/stored-format-names.md)).

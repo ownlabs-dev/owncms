@@ -12,7 +12,7 @@ site is deleted.
 | Short name in addresses | lowercase letters, digits and hyphens; names the site in the addresses its content is read from. Made from the name when left empty. Changing it changes those addresses |
 | Languages | the languages content is written in, as language codes (`de`, `en`, `de-CH`) |
 | Default language | the language content is written in first |
-| Public | whether published content can be read by anyone; otherwise only with a read key |
+| Public | whether published content can be read by anyone; otherwise only with a read key (see [[Reading content|Reading-Content]]) |
 | Revisions kept | how many earlier versions of each entry are kept (2 to 10 000), or all (see [[Entries|Entries]]) |
 
 Two people changing the same site at once cannot overwrite each other: the
@@ -34,3 +34,10 @@ so only administrators of all sites see it. AI programs work with the same
 rights as the person whose access token they use.
 
 Deleting a site cannot be undone; it asks to repeat the site's name.
+
+## Keys for websites
+
+Administrators make keys a website reads the site's content with: a read
+key for what is published (needed when the site is not public) and a
+preview key that also reads drafts. They are listed in the site's settings
+and can be revoked there. See [[Reading content|Reading-Content]].

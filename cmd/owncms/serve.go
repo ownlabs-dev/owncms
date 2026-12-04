@@ -8,15 +8,19 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"path/filepath"
+	"regexp"
+	"strings"
 	"syscall"
 	"time"
 
 	"github.com/ownlabs-dev/panzerschrank"
 
 	"github.com/ownlabs-dev/owncms/internal/api"
+	"github.com/ownlabs-dev/owncms/internal/content"
 	"github.com/ownlabs-dev/owncms/internal/control"
 	"github.com/ownlabs-dev/owncms/internal/mcp"
 	"github.com/ownlabs-dev/owncms/internal/timeouts"
@@ -24,8 +28,8 @@ import (
 )
 
 type serveFlags struct {
-	data, database, listen, trustedProxies string
-	insecureHTTP                           bool
+	data, database, listen, trustedProxies, url string
+	insecureHTTP                                bool
 }
 
 func serveFlagSet(f *serveFlags) *flag.FlagSet {
@@ -34,6 +38,7 @@ func serveFlagSet(f *serveFlags) *flag.FlagSet {
 	fs.StringVar(&f.database, "database", "", "Postgres to keep the data in, as postgres://user:password@host:5432/name?sslmode=require; empty keeps it in SQLite in the data directory")
 	fs.StringVar(&f.listen, "listen", ":8080", "address of the web interface and the API (plain HTTP, meant to sit behind a reverse proxy)")
 	fs.StringVar(&f.trustedProxies, "trusted-proxies", "", "addresses or CIDRs of reverse proxies whose X-Forwarded-For and X-Forwarded-Proto are believed, separated by commas")
+	fs.StringVar(&f.url, "url", "", "the address OwnCMS is reached at, such as https://cms.example.com, for the links in llms.txt and Markdown; empty takes it from each request")
 	fs.BoolVar(&f.insecureHTTP, "insecure-http", false, "let the session cookie work over plain HTTP on any host name (only for test setups without HTTPS; localhost always works)")
 	return fs
 }
@@ -49,6 +54,10 @@ func runServe(args []string) error {
 	}
 	if fs.NArg() > 0 {
 		return fmt.Errorf("serve takes no arguments, got %q", fs.Args())
+	}
+	publicURL, err := parsePublicURL(f.url)
+	if err != nil {
+		return fmt.Errorf("-url: %w", err)
 	}
 	trusted, err := api.ParseTrustedProxies(f.trustedProxies)
 	if err != nil {
@@ -99,7 +108,7 @@ func runServe(args []string) error {
 	}()
 
 	apiSrv := &api.Server{Control: svc, Build: webui.Build(webui.FS()), TrustedProxies: trusted, InsecureHTTP: f.insecureHTTP}
-	httpSrv := timeouts.Server(f.listen, handler(apiSrv, svc, webui.Handler(webui.FS())))
+	httpSrv := timeouts.Server(f.listen, handler(apiSrv, svc, webui.Handler(webui.FS()), publicURL))
 	ln, err := net.Listen("tcp", f.listen)
 	if err != nil {
 		stop()
@@ -133,13 +142,48 @@ func runServe(args []string) error {
 //
 //	/api/mcp           the endpoint for AI programs
 //	/api/...           the administration API
+//	/content/...       the read API for websites
 //	/admin, /admin/... the administration (web interface)
 //	/                  leads to /admin/
-func handler(apiSrv *api.Server, svc *control.Service, ui http.Handler) http.Handler {
+//
+// publicURL is the address OwnCMS is reached at ("" takes it from each
+// request).
+func handler(apiSrv *api.Server, svc *control.Service, ui http.Handler, publicURL string) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("/api/", apiSrv.Handler())
 	mux.Handle("/api", http.RedirectHandler("/api/", http.StatusMovedPermanently))
 	mux.Handle(mcp.Path, mcp.Handler(svc))
+	mux.Handle(content.Path, content.Handler(svc, func(r *http.Request) string {
+		if publicURL != "" {
+			return publicURL
+		}
+		scheme := "http"
+		if apiSrv.IsHTTPS(r) {
+			scheme = "https"
+		}
+		host := r.Host
+		if !hostRe.MatchString(host) {
+			host = "localhost"
+		}
+		return scheme + "://" + host
+	}))
 	mux.Handle("/", ui)
 	return mux
+}
+
+// hostRe is a host name or address with an optional port, as a Host header
+// may carry it.
+var hostRe = regexp.MustCompile(`^(\[[0-9a-fA-F:.]+\]|[A-Za-z0-9.-]+)(:[0-9]{1,5})?$`)
+
+// parsePublicURL checks -url: http or https, a host, no more than a path.
+func parsePublicURL(v string) (string, error) {
+	v = strings.TrimSpace(v)
+	if v == "" {
+		return "", nil
+	}
+	u, err := url.Parse(v)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.RawQuery != "" || u.Fragment != "" || u.User != nil {
+		return "", fmt.Errorf("%q is not an address like https://cms.example.com", v)
+	}
+	return strings.TrimRight(u.String(), "/"), nil
 }

@@ -8,6 +8,8 @@ describe('describeActivity', () => {
     ['setup', 'anna@example.com', 'anna set up OwnCMS'],
     ['token.create', 'Claude', 'anna added the access token Claude'],
     ['token.delete', 'Claude', 'anna deleted the access token Claude'],
+    ['key.create', 'Blog / Website', 'anna made the key for websites Blog / Website'],
+    ['key.delete', 'Blog / Website', 'anna revoked the key for websites Blog / Website'],
     ['user.password', 'anna@example.com', 'anna changed their password'],
     ['user.password-reset', 'max@example.com', 'A new password was set for max@example.com'],
     ['type.create', 'Blog / Blog post', 'anna added the content type Blog / Blog post'],
@@ -48,6 +50,8 @@ describe('describeDetail', () => {
     ['setup', 'first admin created', ''],
     ['token.create', 'write access, expires after 90 days', 'Read and change · Stops working after 90 days'],
     ['token.create', 'read access, never expires', 'Read only · Never expires'],
+    ['key.create', 'read', 'Reads what is published'],
+    ['key.delete', 'preview', 'Also reads drafts, for previews'],
     ['user.password-reset', 'on the command line', 'On the server itself'],
     ['unknown.action', 'raw', 'raw'],
   ])('%s %s', (action, detail, want) => {

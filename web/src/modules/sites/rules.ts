@@ -120,3 +120,26 @@ export function siteHue(id: string): number {
   for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
   return hash % 6
 }
+
+// Where websites read a site's content.
+export function contentAddress(origin: string, siteKey: string): string {
+  return `${origin.replace(/\/+$/, '')}/content/${siteKey}`
+}
+
+// The overview of a site's published content for AI programs.
+export function overviewAddress(origin: string, siteKey: string): string {
+  return `${contentAddress(origin, siteKey)}/llms.txt`
+}
+
+export function keyKindLabel(kind: string): string {
+  if (kind === 'read') return 'Reads what is published'
+  if (kind === 'preview') return 'Also reads drafts, for previews'
+  return kind
+}
+
+export function keyNameProblem(name: string): string | null {
+  const value = name.trim()
+  if (!value) return 'Enter the name of the website that uses the key.'
+  if ([...value].length > 100) return 'The name can have at most 100 characters.'
+  return null
+}

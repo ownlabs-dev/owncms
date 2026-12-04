@@ -3,7 +3,7 @@ type: Architecture
 title: Component map
 description: One entry per top-level package and folder, with what it owns and the rule it must keep.
 tags: [architecture]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T17:00:00Z }
 sources:
   - id: agents
     resource: https://github.com/ownlabs-dev/owncms/blob/main/AGENTS.md
@@ -18,6 +18,7 @@ sources:
 | `internal/store/storetest` | stores for tests on every database | tests of store and control use `Each` |
 | `internal/api` | the administration API below `/api/`: cookie, CSRF header, trusted proxies, tokens | translates only |
 | `internal/mcp` | `/api/mcp` for AI programs, access tokens only | translates only; errors as readable sentences |
+| `internal/content` | the read API at `/content/<site>/` for websites: JSON, Markdown, `llms.txt`, ETags | translates only; never reads cookies |
 | `internal/webui` | the embedded administration at `/admin/` | serves files; reserved paths answer 404 |
 | `internal/timeouts` | time limits of the HTTP server | |
 | `web/` | the web interface (React, Vite, ui-sdk) | see `web/AGENTS.md` |

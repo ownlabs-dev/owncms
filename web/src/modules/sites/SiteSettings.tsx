@@ -19,6 +19,7 @@ import { keyProblem, languageName, nameProblem, siteHref } from './rules.ts'
 import { SiteNotFound } from './SiteOverview.tsx'
 import type { Site, SiteChange } from './types.ts'
 import { useSite } from './useSite.ts'
+import { ContentAddresses, WebsiteKeys } from './WebsiteKeys.tsx'
 
 // Someone else changed the site since it was loaded: the page shows their change (every change reloads
 // what is on screen), and the person repeats theirs on it.
@@ -319,7 +320,10 @@ function Settings({ site }: { site: Site }) {
             </FieldDescription>
           </div>
         </Field>
+        <ContentAddresses site={site} />
       </Section>
+
+      <WebsiteKeys site={site} />
 
       <Section title="History" description="Every change of an entry is kept as a version you can compare and go back to.">
         <KeepSetting site={site} onSave={save} />

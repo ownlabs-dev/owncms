@@ -20,6 +20,7 @@ command line wins.
 | `-database` | empty | Postgres to keep the data in, as `postgres://user:password@host:5432/name?sslmode=require`; empty keeps it in SQLite in the data directory. Prefer `OWNCMS_DATABASE`: a flag with a password shows in the list of processes |
 | `-listen` | `:8080` | address of the web interface and the API, plain HTTP behind a reverse proxy |
 | `-trusted-proxies` | empty | addresses or CIDRs of reverse proxies whose `X-Forwarded-For` and `X-Forwarded-Proto` are believed, separated by commas |
+| `-url` | empty | the address OwnCMS is reached at, such as `https://cms.example.com`, for the links in `llms.txt` and Markdown; empty takes it from each request |
 | `-insecure-http` | `false` | lets the session cookie work over plain HTTP on any host name (only for test setups; localhost always works) |
 
 ## The data directory
@@ -46,3 +47,4 @@ administrator exists.
 | `/admin/` | the administration; `/` leads there |
 | `/api/` | the administration API (session cookie with the header `X-Owncms-Request: 1`, or an access token) |
 | `/api/mcp` | the endpoint for AI programs, access tokens only |
+| `/content/<site>/` | the read API for websites: published content as JSON and Markdown, `llms.txt`; see [[Reading content|Reading-Content]] |

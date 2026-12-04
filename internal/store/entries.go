@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/ownlabs-dev/ablage"
@@ -117,13 +118,31 @@ type EntryFilter struct {
 	Archived bool
 	// Published: only entries that are published.
 	Published bool
-	Limit     int
-	Offset    int
+	// Sort is the column to order by: "updated_at" (the default),
+	// "created_at", "published_at" or "slug"; Asc orders from the lowest,
+	// else from the highest.
+	Sort   string
+	Asc    bool
+	Limit  int
+	Offset int
 }
 
-// Entries lists entries of a content type, the most recently changed
-// first, and how many match in all.
+// entrySorts are the columns entries can be ordered by.
+var entrySorts = []string{"updated_at", "created_at", "published_at", "slug"}
+
+// Entries lists entries of a content type in the order of f.Sort (the
+// most recently changed first), and how many match in all.
 func (s *Store) Entries(ctx context.Context, f EntryFilter) ([]Entry, int64, error) {
+	if f.Sort == "" {
+		f.Sort = "updated_at"
+	}
+	if !slices.Contains(entrySorts, f.Sort) {
+		return nil, 0, invalidf("entries cannot be sorted by %q", f.Sort)
+	}
+	order := []ablage.Order{ablage.Desc(f.Sort), ablage.Desc("id")}
+	if f.Asc {
+		order = []ablage.Order{ablage.Asc(f.Sort), ablage.Asc("id")}
+	}
 	repo := s.r.entries
 	where := ablage.And(ablage.Eq("type_id", f.TypeID), ablage.Eq("archived", f.Archived))
 	if f.Deleted {
@@ -137,7 +156,7 @@ func (s *Store) Entries(ctx context.Context, f EntryFilter) ([]Entry, int64, err
 	if err != nil {
 		return nil, 0, err
 	}
-	rows, err := repo.Find(ctx, ablage.Query{Where: where, OrderBy: []ablage.Order{ablage.Desc("updated_at"), ablage.Desc("id")}, Limit: f.Limit, Offset: f.Offset})
+	rows, err := repo.Find(ctx, ablage.Query{Where: where, OrderBy: order, Limit: f.Limit, Offset: f.Offset})
 	if err != nil {
 		return nil, 0, err
 	}
