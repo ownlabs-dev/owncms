@@ -30,6 +30,7 @@ import (
 type serveFlags struct {
 	data, database, listen, trustedProxies, url string
 	insecureHTTP                                bool
+	maxUploadMB                                 int
 }
 
 func serveFlagSet(f *serveFlags) *flag.FlagSet {
@@ -39,6 +40,7 @@ func serveFlagSet(f *serveFlags) *flag.FlagSet {
 	fs.StringVar(&f.listen, "listen", ":8080", "address of the web interface and the API (plain HTTP, meant to sit behind a reverse proxy)")
 	fs.StringVar(&f.trustedProxies, "trusted-proxies", "", "addresses or CIDRs of reverse proxies whose X-Forwarded-For and X-Forwarded-Proto are believed, separated by commas")
 	fs.StringVar(&f.url, "url", "", "the address OwnCMS is reached at, such as https://cms.example.com, for the links in llms.txt and Markdown; empty takes it from each request")
+	fs.IntVar(&f.maxUploadMB, "max-upload", control.DefaultMaxUpload>>20, "the largest image or file that can be uploaded, in MB")
 	fs.BoolVar(&f.insecureHTTP, "insecure-http", false, "let the session cookie work over plain HTTP on any host name (only for test setups without HTTPS; localhost always works)")
 	return fs
 }
@@ -89,10 +91,19 @@ func runServe(args []string) error {
 		return fmt.Errorf("secret key: %w", err)
 	}
 
+	if f.maxUploadMB < 1 || f.maxUploadMB > 10<<10 {
+		return fmt.Errorf("-max-upload: give 1 to 10240 MB")
+	}
+	media, tmp, err := mediaDirs(data)
+	if err != nil {
+		return err
+	}
+
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	svc, err := control.New(ctx, control.Config{Store: st, Secrets: box, Version: version})
+	svc, err := control.New(ctx, control.Config{Store: st, Secrets: box, Version: version,
+		Media: media, TempDir: tmp, MaxUpload: int64(f.maxUploadMB) << 20})
 	if err != nil {
 		return err
 	}

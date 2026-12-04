@@ -180,8 +180,12 @@ func validReason(v string) (string, error) {
 }
 
 // checkRefs checks that the references in values point to entries of the
-// site (not in the bin) of the content types the field allows.
+// site (not in the bin) of the content types the field allows, and that
+// its media are media of the site.
 func (s *Service) checkRefs(ctx context.Context, site store.Site, sc schema.Schema, values map[string]any) error {
+	if err := s.checkMedia(ctx, site, sc, values); err != nil {
+		return err
+	}
 	refs := sc.References(values)
 	if len(refs) == 0 {
 		return nil

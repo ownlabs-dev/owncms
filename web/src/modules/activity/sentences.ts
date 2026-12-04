@@ -36,6 +36,17 @@ export function describeAccess(detail: string): string {
   return `${role} of ${match[2]}`
 }
 
+// What kind of file a media type is, in words.
+function fileKind(type: string): string {
+  if (type === 'image/svg+xml') return 'Drawing'
+  if (type.startsWith('image/')) return `${type.slice(6).toUpperCase()} image`
+  if (type === 'application/pdf') return 'PDF document'
+  if (type.startsWith('video/')) return 'Video'
+  if (type.startsWith('audio/')) return 'Audio'
+  if (type.startsWith('text/')) return 'Text'
+  return 'File'
+}
+
 export function describeDetail({ action, detail }: Pick<Activity, 'action' | 'detail'>): string {
   if (!detail) return ''
   switch (action) {
@@ -81,6 +92,11 @@ export function describeDetail({ action, detail }: Pick<Activity, 'action' | 'de
       if (detail === 'read') return 'Reads what is published'
       if (detail === 'preview') return 'Also reads drafts, for previews'
       return capitalize(detail)
+    case 'medium.upload': {
+      // "<type>, <size>", such as "image/png, 820 KB".
+      const [type, size] = detail.split(', ')
+      return size ? `${fileKind(type)} · ${size}` : capitalize(detail)
+    }
     case 'type.create':
       return detail.replace(/^key /, 'Short name ')
     case 'type.update':
@@ -152,6 +168,12 @@ export function describeActivity({ actor, action, target }: Entry): string {
       return about(target, (t) => `${who} made the key for websites ${t}`, `${who} made a key for websites`)
     case 'key.delete':
       return about(target, (t) => `${who} revoked the key for websites ${t}`, `${who} revoked a key for websites`)
+    case 'medium.upload':
+      return about(target, (t) => `${who} uploaded ${t}`, `${who} uploaded an image or file`)
+    case 'medium.update':
+      return about(target, (t) => `${who} changed ${t}`, `${who} changed an image or file`)
+    case 'medium.delete':
+      return about(target, (t) => `${who} deleted ${t}`, `${who} deleted an image or file`)
     case 'type.create':
       return about(target, (t) => `${who} added the content type ${t}`, `${who} added a content type`)
     case 'type.update':

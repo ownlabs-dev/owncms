@@ -2,7 +2,7 @@
 
 A content type is a kind of content of a site: a page, a blog post, a product, a team member. It has **fields**, and every entry of the type fills them. Administrators of a site define its content types; editors and AI programs write entries of them.
 
-Each content type has a **key** (lowercase letters, digits and underscores, e.g. `blog_post`) that never changes, a name, a description and its fields. AI programs get tools per content type named after the site's and the type's keys (`create_firmenblog_blog_post`, see [[AI programs|AI-programs]]), so renaming the type never breaks them.
+Each content type has a **key** (lowercase letters, digits and underscores, e.g. `blog_post`) that never changes, a name, a description and its fields. The key `media` is taken by the site's images and files. AI programs get tools per content type named after the site's and the type's keys (`create_firmenblog_blog_post`, see [[AI programs|AI-programs]]), so renaming the type never breaks them.
 
 ## In the administration
 
@@ -27,7 +27,7 @@ Every field has a key, a label people see, a kind, and these options:
 | `date` | a date (`2026-12-04`), with `with_time` a date and time | `with_time` |
 | `choice` | one of fixed values | `choices` (value and label), `multiple` |
 | `reference` | another entry | `types` (the content types it may point to), `multiple` |
-| `medium` | an image or file | `multiple` |
+| `medium` | an image or file of the site (see [[Media|Media]]) | `multiple` |
 | `list` | a list of short texts, such as tags | `min_items`, `max_items`, `max_length` per item |
 | `blocks` | a list of blocks, such as a hero, a call to action, a gallery | `allowed_blocks`, `min_items`, `max_items` |
 

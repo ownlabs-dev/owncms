@@ -4,6 +4,8 @@ import type { ModuleProps } from '../types.ts'
 import { EntriesPage } from './content/EntriesPage.tsx'
 import { EntryEditor } from './content/EntryEditor.tsx'
 import { HistoryPage } from './content/HistoryPage.tsx'
+import { MediaPage } from './media/MediaPage.tsx'
+import { MediumPage } from './media/MediumPage.tsx'
 import { TypeEditor } from './content/TypeEditor.tsx'
 import { TypesPage } from './content/TypesPage.tsx'
 import { SiteNotFound, SiteOverview } from './SiteOverview.tsx'
@@ -18,6 +20,7 @@ import { useSite } from './useSite.ts'
 //   content/<type>            the entries of a content type
 //   content/<type>/new        writing an entry
 //   content/<type>/<id>       changing an entry; …/history its versions
+//   media, media/<id>         the images and files, and one of them
 function ContentPage({ siteKey, segments }: { siteKey: string; segments: string[] }) {
   const { sites, site } = useSite(siteKey)
   if (sites.status === 'pending') return <LoadingState label="Loading the site…" />
@@ -30,6 +33,9 @@ function ContentPage({ siteKey, segments }: { siteKey: string; segments: string[
   if (area === 'types') {
     if (!type && !id) return <TypesPage site={site} />
     if (type && !id) return <TypeEditor site={site} typeKey={type === 'new' ? null : type} />
+  }
+  if (area === 'media' && !id) {
+    return type ? <MediumPage site={site} id={type} /> : <MediaPage site={site} />
   }
   if (area === 'content' && type) {
     if (!id) return <EntriesPage site={site} typeKey={type} />
@@ -46,6 +52,6 @@ export function SitesPage({ segments }: ModuleProps) {
   if (!key) return <SitesList />
   if (!page && rest.length === 0) return <SiteOverview siteKey={key} />
   if (page === 'settings' && rest.length === 0) return <SiteSettings siteKey={key} />
-  if (page === 'types' || page === 'content') return <ContentPage siteKey={key} segments={[page, ...rest]} />
+  if (page === 'types' || page === 'content' || page === 'media') return <ContentPage siteKey={key} segments={[page, ...rest]} />
   return <SiteOverview siteKey={key} missingPage />
 }

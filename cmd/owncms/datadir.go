@@ -10,6 +10,8 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/ownlabs-dev/depot/local"
+
 	"github.com/ownlabs-dev/owncms/internal/store"
 )
 
@@ -78,4 +80,26 @@ func openStore(data, database string) (*store.Store, error) {
 		return store.OpenPostgres(database)
 	}
 	return nil, errors.New("-database must be empty (SQLite in the data directory) or a postgres:// URL")
+}
+
+// mediaDirs prepares the directories for media in the data directory:
+// media/ holds their content, tmp/ uploads while they are checked (emptied
+// here, at the start).
+func mediaDirs(data string) (*local.Store, string, error) {
+	dir := filepath.Join(data, "media")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return nil, "", err
+	}
+	media, err := local.New(dir)
+	if err != nil {
+		return nil, "", fmt.Errorf("media: %w", err)
+	}
+	tmp := filepath.Join(data, "tmp")
+	if err := os.RemoveAll(tmp); err != nil {
+		return nil, "", err
+	}
+	if err := os.MkdirAll(tmp, 0o700); err != nil {
+		return nil, "", err
+	}
+	return media, tmp, nil
 }

@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/ownlabs-dev/depot/local"
+
 	"github.com/ownlabs-dev/owncms/internal/store"
 	"github.com/ownlabs-dev/owncms/internal/store/storetest"
 )
@@ -12,7 +14,11 @@ const testPassword = "correct horse battery"
 
 func newService(t *testing.T, st *store.Store) *Service {
 	t.Helper()
-	svc, err := New(context.Background(), Config{Store: st, Version: "test"})
+	media, err := local.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc, err := New(context.Background(), Config{Store: st, Version: "test", Media: media, TempDir: t.TempDir()})
 	if err != nil {
 		t.Fatal(err)
 	}

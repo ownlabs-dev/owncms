@@ -21,6 +21,7 @@ command line wins.
 | `-listen` | `:8080` | address of the web interface and the API, plain HTTP behind a reverse proxy |
 | `-trusted-proxies` | empty | addresses or CIDRs of reverse proxies whose `X-Forwarded-For` and `X-Forwarded-Proto` are believed, separated by commas |
 | `-url` | empty | the address OwnCMS is reached at, such as `https://cms.example.com`, for the links in `llms.txt` and Markdown; empty takes it from each request |
+| `-max-upload` | `50` | the largest image or file that can be uploaded, in MB (1 to 10240) |
 | `-insecure-http` | `false` | lets the session cookie work over plain HTTP on any host name (only for test setups; localhost always works) |
 
 ## The data directory
@@ -28,6 +29,8 @@ command line wins.
 | Path | What |
 |------|------|
 | `owncms.db` (with `-wal`, `-shm`) | the database, unless `-database` names Postgres |
+| `media/` | the content of uploaded images and files; back it up with the database |
+| `tmp/` | uploads while they are checked; emptied at every start |
 | `secret.key` | the key that seals secrets kept in the database; back it up with the database, it cannot be made again |
 | `owncms.lock` | held while `owncms serve` runs, so two never use one directory |
 

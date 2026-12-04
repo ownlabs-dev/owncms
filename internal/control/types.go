@@ -196,6 +196,9 @@ func (s *Service) CreateContentType(ctx context.Context, a Actor, siteRef string
 	if !typeKeyRe.MatchString(key) {
 		return ContentType{}, errorf(Invalid, "the key %q is not valid: start with a lowercase letter, then lowercase letters, digits and underscores (at most 63)", n.Key)
 	}
+	if key == "media" {
+		return ContentType{}, errorf(Invalid, "the key \"media\" is taken by the site's images and files; choose another one")
+	}
 	name, err := shortName(n.Name, "content type")
 	if err != nil {
 		return ContentType{}, err

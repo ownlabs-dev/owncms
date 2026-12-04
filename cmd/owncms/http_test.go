@@ -1,14 +1,18 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/ownlabs-dev/depot/local"
 
 	"github.com/ownlabs-dev/owncms/internal/api"
 	"github.com/ownlabs-dev/owncms/internal/control"
@@ -22,7 +26,11 @@ import (
 func TestHTTP(t *testing.T) {
 	storetest.Each(t, func(t *testing.T, st *store.Store) {
 		ctx := context.Background()
-		svc, err := control.New(ctx, control.Config{Store: st, Version: "test"})
+		media, err := local.New(t.TempDir())
+		if err != nil {
+			t.Fatal(err)
+		}
+		svc, err := control.New(ctx, control.Config{Store: st, Version: "test", Media: media, TempDir: t.TempDir()})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -117,6 +125,31 @@ func TestHTTP(t *testing.T) {
 		}
 		if code, body := do(browser, "POST", "/api/sites/company-blog/keys", `{"name":"Website","kind":"preview"}`, csrf); code != 201 || !strings.Contains(body, `"key":"ocmp_`) {
 			t.Fatalf("preview key: %d %s", code, body)
+		}
+		// A file uploaded in the browser, and one sent by an AI program.
+		var form bytes.Buffer
+		mw := multipart.NewWriter(&form)
+		mw.WriteField("alt.en", "A note")
+		fw, _ := mw.CreateFormFile("file", "note.txt")
+		fw.Write([]byte("Hello from a file"))
+		mw.Close()
+		code, body = do(browser, "POST", "/api/sites/company-blog/media", form.String(), map[string]string{api.CSRFHeader: "1", "Content-Type": mw.FormDataContentType()})
+		if code != 201 || !strings.Contains(body, `"type":"text/plain"`) || !strings.Contains(body, `"alt":{"en":"A note"}`) {
+			t.Fatalf("upload: %d %s", code, body)
+		}
+		var up struct {
+			ID string `json:"id"`
+		}
+		json.Unmarshal([]byte(body), &up)
+		if code, body := do(browser, "GET", "/api/sites/company-blog/media/"+up.ID+"/file", "", nil); code != 200 || body != "Hello from a file" {
+			t.Fatalf("file: %d %s", code, body)
+		}
+		if code, body := do(http.DefaultClient, "GET", "/content/company-blog/media/"+up.ID+"/note.txt", "", nil); code != 200 || body != "Hello from a file" {
+			t.Fatalf("file in the read API: %d %s", code, body)
+		}
+		upload := `{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"upload_medium","arguments":{"site":"company-blog","name":"hi.txt","data":"SGk="}}}`
+		if code, body := do(http.DefaultClient, "POST", "/api/mcp", upload, mcpHeaders); code != 200 || !strings.Contains(body, `\"name\":\"hi.txt\"`) || strings.Contains(body, `"isError":true`) {
+			t.Fatalf("mcp upload_medium: %d %s", code, body)
 		}
 		if code, body := do(browser, "PATCH", "/api/sites/company-blog", `{"version":99,"name":"x"}`, csrf); code != 409 {
 			t.Fatalf("stale site change: %d %s", code, body)

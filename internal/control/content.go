@@ -3,7 +3,9 @@ package control
 import (
 	"context"
 	"errors"
+	"io"
 	"maps"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -94,6 +96,9 @@ type ContentQuery struct {
 	Offset   int
 	Filters  map[string]string
 	Resolve  []string
+	// Base is where the read API is reached ("https://cms.example.com"),
+	// for the addresses of media.
+	Base string
 }
 
 // ContentIndex returns the site with its content types.
@@ -230,7 +235,10 @@ func (s *Service) ContentEntries(ctx context.Context, siteKey, key, typeKey stri
 	for _, e := range page {
 		out.Entries = append(out.Entries, r.entryView(t, e, lang))
 	}
-	if err := s.resolve(ctx, r, t, out.Entries, resolve, lang); err != nil {
+	if err := s.expandMedia(ctx, r, out.Entries, map[string]schema.Schema{t.Key: t.Schema}, lang, q.Base); err != nil {
+		return ContentList{}, err
+	}
+	if err := s.resolve(ctx, r, t, out.Entries, resolve, lang, q.Base); err != nil {
 		return ContentList{}, err
 	}
 	return out, nil
@@ -263,7 +271,10 @@ func (s *Service) ContentEntry(ctx context.Context, siteKey, key, typeKey, slug 
 		return ContentEntry{}, storeError(err)
 	}
 	list := []ContentEntry{r.entryView(t, e, lang)}
-	if err := s.resolve(ctx, r, t, list, resolve, lang); err != nil {
+	if err := s.expandMedia(ctx, r, list, map[string]schema.Schema{t.Key: t.Schema}, lang, q.Base); err != nil {
+		return ContentEntry{}, err
+	}
+	if err := s.resolve(ctx, r, t, list, resolve, lang, q.Base); err != nil {
 		return ContentEntry{}, err
 	}
 	return list[0], nil
@@ -383,7 +394,7 @@ func resolveFields(t ContentType, keys []string) ([]schema.Field, error) {
 // resolve puts the entries that the fields refer to in place of their ids,
 // as the reader sees them (in lang). An entry the reader does not see is
 // left out of a list, and a single reference to one becomes null.
-func (s *Service) resolve(ctx context.Context, r contentReader, t ContentType, list []ContentEntry, fields []schema.Field, lang string) error {
+func (s *Service) resolve(ctx context.Context, r contentReader, t ContentType, list []ContentEntry, fields []schema.Field, lang, base string) error {
 	if len(fields) == 0 || len(list) == 0 {
 		return nil
 	}
@@ -419,6 +430,18 @@ func (s *Service) resolve(ctx context.Context, r contentReader, t ContentType, l
 			types[e.TypeID] = rt
 		}
 		byID[e.ID] = r.entryView(rt, e, lang)
+	}
+	// The referenced entries' media, in one go.
+	refList := make([]ContentEntry, 0, len(byID))
+	schemas := map[string]schema.Schema{}
+	for _, e := range byID {
+		refList = append(refList, e)
+	}
+	for _, rt := range types {
+		schemas[rt.Key] = rt.Schema
+	}
+	if err := s.expandMedia(ctx, r, refList, schemas, lang, base); err != nil {
+		return err
 	}
 	for _, e := range list {
 		for _, f := range fields {
@@ -541,4 +564,145 @@ func matches(sc schema.Schema, values map[string]any, lang, def string, filters 
 		}
 	}
 	return true
+}
+
+// ContentMedium is a medium as the read API shows it in an entry's
+// values: where to get it and what it is. Alt is the text in the language
+// asked for (or the default language), else every language.
+type ContentMedium struct {
+	ID     string `json:"id"`
+	URL    string `json:"url"`
+	Name   string `json:"name"`
+	Type   string `json:"type"`
+	Size   int64  `json:"size"`
+	Width  int    `json:"width,omitempty"`
+	Height int    `json:"height,omitempty"`
+	Alt    any    `json:"alt"`
+}
+
+// MediumPath is the address of a medium's content below the read API's
+// base.
+func MediumPath(site, id, name string) string {
+	return "/content/" + site + "/media/" + id + "/" + url.PathEscape(name)
+}
+
+// expandMedia puts the media of medium fields in place of their ids, in
+// the entries' values (schemas by content type key). A medium that is gone
+// is left out of a list and a single one becomes null.
+func (s *Service) expandMedia(ctx context.Context, r contentReader, list []ContentEntry, schemas map[string]schema.Schema, lang, base string) error {
+	ids := []string{}
+	for _, e := range list {
+		mapMedia(schemas[e.Type], e.Values, func(id string) any {
+			if !slices.Contains(ids, id) {
+				ids = append(ids, id)
+			}
+			return id
+		})
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	found, err := s.store.MediaByID(ctx, r.site.ID, ids)
+	if err != nil {
+		return storeError(err)
+	}
+	byID := map[string]ContentMedium{}
+	for _, m := range found {
+		v := mediumView(r.site, m)
+		cm := ContentMedium{ID: v.ID, URL: strings.TrimRight(base, "/") + MediumPath(r.site.Key, v.ID, v.Name), Name: v.Name, Type: v.Type,
+			Size: v.Size, Width: v.Width, Height: v.Height, Alt: v.Alt}
+		if lang != "" {
+			alt, ok := v.Alt[lang]
+			if !ok {
+				alt = v.Alt[r.site.DefaultLanguage]
+			}
+			cm.Alt = alt
+		}
+		byID[m.ID] = cm
+	}
+	for _, e := range list {
+		mapMedia(schemas[e.Type], e.Values, func(id string) any {
+			if m, ok := byID[id]; ok {
+				return m
+			}
+			return nil
+		})
+	}
+	return nil
+}
+
+// mapMedia replaces each medium id in values by what fn returns for it
+// (nil leaves it out of a list), in medium fields, per language and inside
+// blocks.
+func mapMedia(sc schema.Schema, values map[string]any, fn func(id string) any) {
+	var apply func(f schema.Field, v any) any
+	apply = func(f schema.Field, v any) any {
+		switch f.Kind {
+		case schema.Medium:
+			switch x := v.(type) {
+			case string:
+				return fn(x)
+			case []any:
+				out := []any{}
+				for _, item := range x {
+					if id, ok := item.(string); ok {
+						if m := fn(id); m != nil {
+							out = append(out, m)
+						}
+					}
+				}
+				return out
+			}
+		case schema.Blocks:
+			list, _ := v.([]any)
+			for _, item := range list {
+				b, _ := item.(map[string]any)
+				typ, _ := b["type"].(string)
+				bt, ok := sc.Block(typ)
+				fields, _ := b["fields"].(map[string]any)
+				if !ok || fields == nil {
+					continue
+				}
+				for _, bf := range bt.Fields {
+					if fv, ok := fields[bf.Key]; ok {
+						fields[bf.Key] = apply(bf, fv)
+					}
+				}
+			}
+		}
+		return v
+	}
+	for _, f := range sc.Fields {
+		if f.Kind != schema.Medium && f.Kind != schema.Blocks {
+			continue
+		}
+		v, ok := values[f.Key]
+		if !ok {
+			continue
+		}
+		if m, isMap := v.(map[string]any); isMap && f.Translatable {
+			for l, lv := range m {
+				m[l] = apply(f, lv)
+			}
+			continue
+		}
+		values[f.Key] = apply(f, v)
+	}
+}
+
+// ContentMediumFile opens a medium of a site for the read API, if the
+// reader may read the site.
+func (s *Service) ContentMediumFile(ctx context.Context, siteKey, key, id string) (Medium, io.ReadSeekCloser, error) {
+	r, err := s.reader(ctx, siteKey, key)
+	if err != nil {
+		return Medium{}, nil, err
+	}
+	m, err := s.store.Medium(ctx, r.site.ID, id)
+	if errors.Is(err, store.ErrNotFound) {
+		return Medium{}, nil, errMediumNotFound
+	}
+	if err != nil {
+		return Medium{}, nil, storeError(err)
+	}
+	return mediumView(r.site, m), s.openBlob(ctx, m), nil
 }

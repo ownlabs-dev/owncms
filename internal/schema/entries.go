@@ -66,7 +66,14 @@ type Ref struct {
 
 // References lists the references to other entries in values that Values
 // returned, also those inside blocks.
-func (s Schema) References(values map[string]any) []Ref {
+func (s Schema) References(values map[string]any) []Ref { return s.refs(values, Reference) }
+
+// Media lists the media that medium fields in values hold, also inside
+// blocks (Types is empty).
+func (s Schema) Media(values map[string]any) []Ref { return s.refs(values, Medium) }
+
+// refs lists the ids that fields of the kind hold in values.
+func (s Schema) refs(values map[string]any, kind string) []Ref {
 	var out []Ref
 	var walk func(fields []Field, vals map[string]any, prefix string)
 	collect := func(f Field, v any, where string) {
@@ -99,7 +106,7 @@ func (s Schema) References(values map[string]any) []Ref {
 					where += " (" + lang + ")"
 				}
 				switch f.Kind {
-				case Reference:
+				case kind:
 					collect(f, lv, where)
 				case Blocks:
 					list, _ := lv.([]any)

@@ -81,6 +81,7 @@ func addFixedTools(srv *sdk.Server, svc *control.Service) {
 	addEntryTools(srv, svc)
 	addRevisionTools(srv, svc)
 	addKeyTools(srv, svc)
+	addMediaTools(srv, svc)
 }
 
 func headers(next http.Handler) http.Handler {

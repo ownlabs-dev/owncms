@@ -11,12 +11,15 @@ import { addWords, fromLocalInput, toLocalInput } from './entries.ts'
 import { entriesKey, listEntries } from './api.ts'
 import { labelFromKey, move } from './fields.ts'
 import { FormattedText } from './markdown.tsx'
+import { MediumInput } from '../media/MediumInput.tsx'
 import type { ContentType, Field, Schema, Values } from './types.ts'
 
 // The input for one field's value (in one language), by its kind.
 
 export type InputContext = {
   site: string
+  // The site's default language, for the alternative texts of images.
+  language: string
   // The site's content types, for links to other entries.
   types: ContentType[]
   // The content type's block types.
@@ -272,8 +275,23 @@ export function FieldInput({
     case 'markdown':
     case 'number':
     case 'date':
-    case 'medium':
       break
+    case 'medium':
+      return (
+        <fieldset className="entry-field" aria-invalid={invalid}>
+          <legend>{label}</legend>
+          <MediumInput
+            site={ctx.site}
+            language={ctx.language}
+            label={label}
+            multiple={field.multiple === true}
+            value={value}
+            disabled={ctx.disabled}
+            onChange={onChange}
+          />
+          <FormField invalid={invalid}>{help}</FormField>
+        </fieldset>
+      )
     case 'boolean':
       return (
         <FormField className="switch-field entry-field" invalid={invalid}>
@@ -371,18 +389,9 @@ export function FieldInput({
           disabled={ctx.disabled}
           onValueChange={(next) => onChange(field.with_time ? fromLocalInput(next) : next)}
         />
-      ) : field.kind === 'medium' ? (
-        field.multiple ? (
-          <WordsInput value={asList(value)} disabled={ctx.disabled} label={label} onChange={onChange} />
-        ) : (
-          <Input value={asString(value)} disabled={ctx.disabled} spellCheck={false} onValueChange={onChange} />
-        )
       ) : (
         <Input value={asString(value)} disabled={ctx.disabled} onValueChange={onChange} maxLength={field.max_length} />
       )}
-      {field.kind === 'medium' ? (
-        <FieldDescription>Uploading images and files comes later. Until then, enter the reference of an image or file you already have.</FieldDescription>
-      ) : null}
       {help}
     </FormField>
   )

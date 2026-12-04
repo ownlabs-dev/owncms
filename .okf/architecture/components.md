@@ -3,7 +3,7 @@ type: Architecture
 title: Component map
 description: One entry per top-level package and folder, with what it owns and the rule it must keep.
 tags: [architecture]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T17:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T18:00:00Z }
 sources:
   - id: agents
     resource: https://github.com/ownlabs-dev/owncms/blob/main/AGENTS.md
@@ -13,7 +13,7 @@ sources:
 | Path | Owns | Rule |
 |------|------|------|
 | `cmd/owncms` | commands `serve`, `version`, `admin reset-password`; flags with `OWNCMS_*`; the data directory and its lock; routing of the listener | no logic of its own beyond wiring |
-| `internal/control` | every operation, permission checks, sign-in with sesam, tokens, activity log | the only place that decides who may do what |
+| `internal/control` | every operation, permission checks, sign-in with sesam, tokens, activity log, media (with the depot store it is given) | the only place that decides who may do what |
 | `internal/store` | rows in ablage repositories, SQLite or Postgres | schema = row structs, only additive; no joins |
 | `internal/store/storetest` | stores for tests on every database | tests of store and control use `Each` |
 | `internal/api` | the administration API below `/api/`: cookie, CSRF header, trusted proxies, tokens | translates only |

@@ -150,6 +150,31 @@ type contentKeyRow struct {
 	LastUsedAt *time.Time
 }
 
+// mediumRow is an image or file of a site. Name is the file name it is
+// delivered under, Type its media type as found in its content, Size in
+// bytes, Width and Height for images (0 when unknown). Hash is the hex
+// SHA-256 of the content, Blob the name of the content in the media
+// storage (depot). Alt is the JSON of the alternative text per language.
+// CreatedBy and UpdatedBy name the actor as the activity log does. It goes
+// with its site; the blob is removed by internal/control.
+type mediumRow struct {
+	ID        string
+	Version   int64  `db:",version"`
+	SiteID    string `db:",ref=sites,cascade,index"`
+	Name      string
+	Type      string
+	Size      int64
+	Width     int
+	Height    int
+	Hash      string
+	Blob      string
+	Alt       string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	CreatedBy string
+	UpdatedBy string
+}
+
 // activityRow: Seq numbers the entries in the order they were written.
 type activityRow struct {
 	ID     string
@@ -171,6 +196,7 @@ type repos struct {
 	entries   *ablage.Repository[entryRow]
 	revisions *ablage.Repository[revisionRow]
 	keys      *ablage.Repository[contentKeyRow]
+	media     *ablage.Repository[mediumRow]
 }
 
 func newRepos(st ablage.Store) (repos, error) {
@@ -200,6 +226,8 @@ func newRepos(st ablage.Store) (repos, error) {
 	add(err)
 	r.keys, err = ablage.NewRepository[contentKeyRow](st, "content_keys")
 	add(err)
+	r.media, err = ablage.NewRepository[mediumRow](st, "media", ablage.WithIndex("site_id", "created_at"))
+	add(err)
 	return r, errors.Join(errs...)
 }
 
@@ -215,6 +243,7 @@ func (r repos) with(tx ablage.Store) repos {
 		entries:   r.entries.With(tx),
 		revisions: r.revisions.With(tx),
 		keys:      r.keys.With(tx),
+		media:     r.media.With(tx),
 	}
 }
 

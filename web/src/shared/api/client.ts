@@ -58,6 +58,8 @@ export type RequestOptions = {
   method?: string
   body?: unknown
   rawBody?: Blob
+  // A form with files; the browser sets its type and boundary.
+  formData?: FormData
   signal?: AbortSignal
   silentUnauthorized?: boolean
   // For a change that alters no data shown on the pages (signing out): the listeners of onDataChange
@@ -102,7 +104,9 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   if (method !== 'GET') headers['X-Owncms-Request'] = '1'
 
   let body: BodyInit | undefined
-  if (options.rawBody) {
+  if (options.formData) {
+    body = options.formData
+  } else if (options.rawBody) {
     headers['Content-Type'] = 'application/octet-stream'
     body = options.rawBody
   } else if (options.body !== undefined) {

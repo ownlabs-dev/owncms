@@ -31,6 +31,8 @@ github.com/ncruces/go-strftime v1.1.0 h1:vtPmPWMkb539RGV9WpWT9EwJGvrOCKvMNI4obWL
 github.com/ncruces/go-strftime v1.1.0/go.mod h1:yVaq7iwCN09vHRrKBrrflXT0M9tTMG2KmZ9Fj7xeG/g=
 github.com/ownlabs-dev/ablage v0.5.0 h1:G017cIla2nshYQC3vyMuZoIHjMnkFFJxqxtsJ0PX/OU=
 github.com/ownlabs-dev/ablage v0.5.0/go.mod h1:qqg2Gy2bn0mLfdnnack/09UHGU/Q7nUfIGdPlu3BZMw=
+github.com/ownlabs-dev/depot v0.3.0 h1:lCEENO9N+uoO6f3oB/1FT2+Ts/EzMEXhOxJZtVzZp08=
+github.com/ownlabs-dev/depot v0.3.0/go.mod h1:FCgoDuavitTovexTMdw0RHxzvNcmlrDO6SOmE9dGUvc=
 github.com/ownlabs-dev/panzerschrank v0.2.0 h1:R2j2/dWNAvLp8o4O4ExfvDy1hK6YRurE2xkXutg4Zj8=
 github.com/ownlabs-dev/panzerschrank v0.2.0/go.mod h1:288mqhYd99PMopddSvExg+1JkJ3E51VJufrVWF9dg78=
 github.com/ownlabs-dev/sesam/v2 v2.5.0 h1:sg6TOTAG71Yk0QxPNxTR1js0mcPfN6InXK7hg7GlOLA=
