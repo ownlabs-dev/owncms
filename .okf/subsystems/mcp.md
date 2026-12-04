@@ -29,10 +29,13 @@ server."
 | Tool | Does |
 |------|------|
 | `whoami` | the person, role, whether the token only reads, the version |
-| `list_activity` | the activity log, admins only |
+| `list_activity` | the activity log, admins of all sites only |
+| `list_sites`, `describe_site` | the sites the person may work on, with their settings and version |
+| `create_site`, `delete_site` | admins of all sites; deleting repeats the name in `confirm` |
+| `update_site` | admins who see the site; takes the `version` it was read at |
 
-Tools for sites, content types and entries, and the ones generated per
-content type, come with steps 2 to 4 of the [roadmap](/roadmap.md).[^server-go]
+Tools for content types and entries, and the ones generated per content
+type, come with steps 3 and 4 of the [roadmap](/roadmap.md).[^server-go]
 
 [^handler-go]: internal/mcp/handler.go
 [^server-go]: internal/mcp/server.go

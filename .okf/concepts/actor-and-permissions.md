@@ -8,6 +8,9 @@ sources:
   - id: actor-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/control/actor.go
     title: internal/control/actor.go
+  - id: sites-go
+    resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/control/sites.go
+    title: internal/control/sites.go
 ---
 
 # The actor
@@ -18,6 +21,11 @@ their role, whether it is a read-only token, and how they came in
 `SessionActor` (the cookie) or `TokenActor` (an access token); the zero
 Actor may do nothing.[^actor-go]
 
+An actor works on all sites (`AllSites`) or only on some: `seesSite`
+answers for one site, `visibleSites` lists them for queries. A site the
+actor may not see answers "not found", never "forbidden", so its existence
+does not leak.[^sites-go]
+
 # The checks
 
 | Check | Passes for |
@@ -25,11 +33,14 @@ Actor may do nothing.[^actor-go]
 | `needAuth` | anyone signed in, with a session or a token |
 | `needAdmin` | admins, not with a read-only token |
 | `needAdminRead` | admins, also with a read-only token |
+| `needInstanceAdmin` | admins of all sites, not read-only: adding and deleting sites, later people and settings |
+| `needInstanceRead` | admins of all sites, also read-only: the activity log, which names every site |
 | `needSession` | a person signed in with a password, never a token: managing tokens and people, the password |
 
-Checks for editors and for sites come with step 2 of the
-[roadmap](/roadmap.md): an actor limited to some sites gets "not found" for
-the others.
+Operations on something of a site first find the site through
+`Service.site`, which answers "not found" for sites the actor may not see,
+and only then check the role. Checks for editors' work on entries come with
+step 3 of the [roadmap](/roadmap.md).
 
 # Rule
 
@@ -38,3 +49,4 @@ read API, webhooks) calls the same operations and adds no checks of its own.
 See [Access tokens act with their person's rights](/decisions/tokens-act-as-person.md).
 
 [^actor-go]: internal/control/actor.go
+[^sites-go]: internal/control/sites.go
