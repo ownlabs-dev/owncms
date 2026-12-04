@@ -204,8 +204,9 @@ func (s *Service) UploadMedium(ctx context.Context, a Actor, siteRef string, n N
 	if err := needWriter(a); err != nil {
 		return Medium{}, err
 	}
-	if s.media == nil {
-		return Medium{}, errorf(Unavailable, "there is no storage for media")
+	storageID, dest, err := s.uploadStore(ctx)
+	if err != nil {
+		return Medium{}, err
 	}
 	alt, err := validAlt(site, n.Alt, nil)
 	if err != nil {
@@ -261,12 +262,13 @@ func (s *Service) UploadMedium(ctx context.Context, a Actor, siteRef string, n N
 		}
 	}
 	m.Blob = "sites/" + site.ID + "/" + strings.ToLower(randomString(18))
-	if err := s.media.Put(ctx, m.Blob, io.NewSectionReader(tmp, 0, size), size, &depot.PutOptions{ContentType: typ}); err != nil {
+	m.Storage = storageID
+	if err := dest.Put(ctx, m.Blob, io.NewSectionReader(tmp, 0, size), size, &depot.PutOptions{ContentType: typ}); err != nil {
 		return Medium{}, newError(Internal, fmt.Errorf("store a medium: %w", err))
 	}
 	created, err := s.store.CreateMedium(ctx, m)
 	if err != nil {
-		s.removeBlob(m.Blob)
+		removeBlob(dest, m.Blob)
 		return Medium{}, storeError(err)
 	}
 	v := mediumView(site, created)
@@ -287,13 +289,13 @@ func sizeText(n int64) string {
 
 // removeBlob deletes the content of a medium; failures leave it behind
 // and are logged.
-func (s *Service) removeBlob(name string) {
-	if s.media == nil || name == "" {
+func removeBlob(st depot.Store, name string) {
+	if st == nil || name == "" {
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
-	if err := s.media.Delete(ctx, name); err != nil && !errors.Is(err, depot.ErrNotFound) {
+	if err := st.Delete(ctx, name); err != nil && !errors.Is(err, depot.ErrNotFound) {
 		slog.Warn("could not remove the content of a medium", "blob", name, "err", err)
 	}
 }
@@ -352,11 +354,15 @@ func (s *Service) DeleteMedium(ctx context.Context, a Actor, siteRef, id string)
 		}
 		return errorf(Conflict, "this image or file is used by %s%s; take it out of them first (also of entries in the bin)", strings.Join(users, ", "), more)
 	}
+	st, err := s.mediaStore(ctx, m.Storage)
+	if err != nil {
+		return err
+	}
 	if err := s.store.DeleteMedium(ctx, site.ID, m.ID); err != nil {
 		return storeError(err)
 	}
-	s.removeBlob(m.Blob)
-	s.removePrefix(m.Blob + "-")
+	removeBlob(st, m.Blob)
+	removePrefix(st, m.Blob+"-")
 	s.record(ctx, a, "medium.delete", site.Name+" / "+m.Name, "")
 	return nil
 }
@@ -425,8 +431,8 @@ func (s *Service) MediumFile(ctx context.Context, a Actor, siteRef, id string, v
 
 // openBlob reads a medium's content from the storage, a range at a time as
 // it is asked for.
-func (s *Service) openBlob(ctx context.Context, m store.Medium) io.ReadSeekCloser {
-	return &blobReader{ctx: ctx, st: s.media, name: m.Blob, size: m.Size}
+func openBlob(ctx context.Context, st depot.Store, m store.Medium) io.ReadSeekCloser {
+	return &blobReader{ctx: ctx, st: st, name: m.Blob, size: m.Size}
 }
 
 // blobReader reads a blob of known size from a depot.Store; seeking is
@@ -519,14 +525,14 @@ func (s *Service) checkMedia(ctx context.Context, site store.Site, sc schema.Sch
 
 // removePrefix removes every blob whose name starts with prefix: the
 // variants of a medium, the media of a deleted site. Failures are logged.
-func (s *Service) removePrefix(prefix string) {
-	if s.media == nil {
+func removePrefix(st depot.Store, prefix string) {
+	if st == nil {
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
 	var names []string
-	err := s.media.List(ctx, prefix, func(i depot.Info) error {
+	err := st.List(ctx, prefix, func(i depot.Info) error {
 		names = append(names, i.Name)
 		return nil
 	})
@@ -534,7 +540,7 @@ func (s *Service) removePrefix(prefix string) {
 		slog.Warn("could not list content of media to remove", "prefix", prefix, "err", err)
 	}
 	for _, n := range names {
-		s.removeBlob(n)
+		removeBlob(st, n)
 	}
 }
 

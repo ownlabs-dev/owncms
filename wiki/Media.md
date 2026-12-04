@@ -47,9 +47,33 @@ one and choose it in the entries.
 
 ## Where media are kept
 
-The content of media is kept in the data directory under `media/`; back it
-up together with the database. Uploads wait in `tmp/` while they are
-checked. Deleting a site deletes its media.
+The content of media is kept in the data directory under `media/` unless
+another place is chosen; back it up together with the database. Uploads
+wait in `tmp/` while they are checked. Deleting a site deletes its media,
+wherever they are.
+
+Administrators of all sites can add other places under **Storage**, signed
+in with their password (not with an access token, since these settings
+hold credentials of other systems):
+
+| Place | What it needs |
+|-------|---------------|
+| Object storage, S3-compatible (Amazon S3, Hetzner, Backblaze B2, Cloudflare R2, MinIO, …) | the endpoint (`https://…`; empty for Amazon S3), the region, the bucket, an optional prefix so several programs can share a bucket, the access key and the secret key; "bucket in the path" for MinIO and buckets with dots |
+| A server over SFTP (a NAS, a storage box, any OpenSSH server) | the address (`host` or `host:port`), the user, a password or a private key (with its passphrase), the server's public key as `ssh-keyscan` prints it, and the folder |
+
+A place is only added or changed when OwnCMS could write, read and delete a
+test file there; otherwise the reason is shown. Keys and passwords are
+sealed with the data directory's `secret.key` and never shown again; to
+change one, enter the new one, empty fields keep what is saved. Back up
+`secret.key`: without it the keys cannot be read and OwnCMS cannot reach
+the place.
+
+One place is the one **new** images and files go to. Each medium stays
+where it was uploaded, so choosing another place moves nothing; media in
+the old place are still delivered from there. A place can only be removed
+when it holds no media and new files do not go there. Smaller copies of
+images ([sizes and web formats](#sizes-and-web-formats)) are kept next to
+their original.
 
 ## Delivered to websites
 

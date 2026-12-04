@@ -6,6 +6,8 @@ describe('activityLink', () => {
     expect(activityLink({ action: 'token.create', target: 'Claude' })).toBe('#/tokens')
     expect(activityLink({ action: 'user.create', target: 'eli@example.com' })).toBe('#/people')
     expect(activityLink({ action: 'user.access', target: 'eli@example.com' })).toBe('#/people')
+    expect(activityLink({ action: 'storage.use', target: 'Bucket' })).toBe('#/storage')
+    expect(activityLink({ action: 'storage.delete', target: 'Bucket' })).toBeNull()
   })
 
   it('links nothing that was removed or has no page', () => {

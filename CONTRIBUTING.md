@@ -36,9 +36,24 @@ make okf                       # the .okf bundle (Python 3.11+, uv)
 ```
 
 `make build` builds the web interface into `internal/webui/dist` and then
-`bin/owncms` with the `webui` build tag, which embeds it. A plain
+`bin/owncms` with the build tags `webui` (embeds it) and `nodynamic` (the
+image encoders never load a system library). A plain
 `go build ./cmd/owncms` leaves the web interface out and answers a short
 note instead.
+
+### Storages on real servers
+
+The tests of storages on S3 and SFTP run against MinIO and an SFTP server
+when the `DEPOT_TEST_*` variables of depot's test services are set, and are
+skipped otherwise. depot's `scripts/test-services.sh` starts them (MinIO is
+built from source the first time, the SFTP server runs in Docker):
+
+```sh
+eval "$(bash "$(go env GOMODCACHE)"/github.com/ownlabs-dev/depot@v0.3.0/scripts/test-services.sh start)"
+curl --aws-sigv4 "aws:amz:$DEPOT_TEST_S3_REGION:s3" --user "$DEPOT_TEST_S3_ACCESS_KEY:$DEPOT_TEST_S3_SECRET_KEY" \
+  -X PUT "$DEPOT_TEST_S3_ENDPOINT/$DEPOT_TEST_S3_BUCKET"    # the bucket, once
+go test ./internal/control -run TestStoragesOnServers -v
+```
 
 ## Run it locally
 

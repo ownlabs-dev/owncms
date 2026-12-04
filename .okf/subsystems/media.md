@@ -1,9 +1,9 @@
 ---
 type: Subsystem
 title: Media
-description: Images and files of a site, content in a depot.Store (media/ in the data directory), checked by their content, used by medium fields, delivered by the read API.
+description: Images and files of a site, content in the data directory or on S3/SFTP storages with sealed keys, checked by their content, used by medium fields, delivered by the read API with variants.
 tags: [media, depot, uploads, images]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T19:30:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T21:00:00Z }
 sources:
   - id: media-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/control/media.go
@@ -17,6 +17,9 @@ sources:
   - id: variants-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/control/variants.go
     title: internal/control/variants.go
+  - id: storages-go
+    resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/control/storages.go
+    title: internal/control/storages.go
   - id: wiki
     resource: https://github.com/ownlabs-dev/owncms/wiki/Media
     title: wiki Media
@@ -25,10 +28,10 @@ sources:
 # How it works
 
 A medium is a row in `media` (name, type, size, image size, SHA-256,
-alternative text per language as JSON, the blob's name) and its content in
-the media storage, a `depot.Store` handed to `control.Config.Media`:
-`local` on `<data>/media` for now; S3 and SFTP come with the storage
-settings (#11, second part).[^media-go] The user's view: the wiki page
+alternative text per language as JSON, the blob's name, its storage) and
+its content in a storage: the data directory (`local` on `<data>/media`,
+`control.Config.Media`, storage id "") or a row of `storages` (S3 or SFTP,
+#11 second part).[^media-go] The user's view: the wiki page
 Media.[^wiki]
 
 An upload is spooled to `<data>/tmp` (emptied at start) under the size
@@ -59,6 +62,24 @@ is removed. The content of a medium never changes.
   ZIP are downloads.
 * The content type key `media` is reserved for the read API's path.
 
+# Storages
+
+`storages` rows hold a kind, the settings that are not secret (JSON) and
+the secrets sealed with panzerschrank under the purpose
+`owncms:storage:<id>` (the id is made before the row, `store.NewID`).
+One row may be `current`: uploads go there, else to the data directory.
+Every medium keeps its storage, so switching moves nothing; reads,
+variants and deletes go to the medium's own storage, and deleting a site
+removes `sites/<id>/` from every storage. A storage is only created or
+changed after `probeStorage` wrote, read and deleted a blob there, and can
+only be removed when it holds no media and is not current. Opened stores
+are cached by id and version (`storeCache`; SFTP keeps a connection) and
+closed when the service stops. The settings and their checks are adapted
+from OwnMail's backup targets. Only people signed in with a password who
+administer all sites manage storages (`needSession`): they hold
+credentials of other systems. Tests against MinIO and SFTP run with
+depot's test services (CONTRIBUTING.md).[^storages-go]
+
 # Variants of images
 
 `?w=<width>&format=<auto|webp|avif|jpeg|png>` on a medium's address asks
@@ -79,4 +100,5 @@ cgo](/decisions/images-without-cgo.md).
 [^media-go]: internal/control/media.go
 [^mediatypes-go]: internal/control/mediatypes.go
 [^fetch-go]: internal/control/fetch.go
+[^storages-go]: internal/control/storages.go
 [^wiki]: wiki Media

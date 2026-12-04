@@ -244,7 +244,9 @@ func (s *Service) DeleteSite(ctx context.Context, a Actor, ref, confirm string) 
 	if err := s.store.DeleteSite(ctx, v.ID); err != nil {
 		return storeError(err)
 	}
-	s.removePrefix("sites/" + v.ID + "/")
+	for _, st := range s.allStores(ctx) {
+		removePrefix(st, "sites/"+v.ID+"/")
+	}
 	s.record(ctx, a, "site.delete", v.Name, "key "+v.Key)
 	return nil
 }

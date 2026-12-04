@@ -3,7 +3,7 @@ type: Concept
 title: Stored-format names
 description: Names that are part of stored data, cookies or clients' configuration and must never change once released.
 tags: [compatibility, stored-format]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T19:30:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T21:00:00Z }
 sources:
   - id: api-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/api/api.go
@@ -29,6 +29,7 @@ sources:
 | table and field names in `internal/store/repos.go` | the database | existing data (ablage only adds) |
 | purpose strings of sealed secrets | panzerschrank | sealed values can no longer be opened |
 | `affects_entries`, `password_change_required` and the other error codes | for programs | scripts and AI programs that react to them |
+| `owncms:storage:<storage id>` | purpose of the sealed keys of a storage for media | the storage can no longer be reached |
 | `twofactor:<sesam user id>` | purpose of authenticator app secrets (sesam's) | two-factor sign-in stops working |
 | `_pending` after the session cookie's name; `two_factor_required`, `invalid_code`, `sign_in_expired` | the waiting sign-in and its error codes | the sign-in screen |
 

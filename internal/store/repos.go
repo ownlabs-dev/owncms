@@ -173,6 +173,28 @@ type mediumRow struct {
 	UpdatedAt time.Time
 	CreatedBy string
 	UpdatedBy string
+	// Storage is the id of the storage the content is in; "" is the data
+	// directory.
+	Storage string
+}
+
+// storageRow is a place media are kept besides the data directory: S3 or
+// S3-compatible object storage, or an SFTP server. Settings is the JSON of
+// what is not secret, Secret the sealed JSON of the keys and passwords
+// (panzerschrank, purpose "owncms:storage:<id>"). Current: new media go
+// here (at most one row; none means the data directory).
+type storageRow struct {
+	ID        string
+	Version   int64 `db:",version"`
+	Name      string
+	Kind      string
+	Settings  string
+	Secret    string
+	Current   bool
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	CreatedBy string
+	UpdatedBy string
 }
 
 // activityRow: Seq numbers the entries in the order they were written.
@@ -197,6 +219,7 @@ type repos struct {
 	revisions *ablage.Repository[revisionRow]
 	keys      *ablage.Repository[contentKeyRow]
 	media     *ablage.Repository[mediumRow]
+	storages  *ablage.Repository[storageRow]
 }
 
 func newRepos(st ablage.Store) (repos, error) {
@@ -226,7 +249,9 @@ func newRepos(st ablage.Store) (repos, error) {
 	add(err)
 	r.keys, err = ablage.NewRepository[contentKeyRow](st, "content_keys")
 	add(err)
-	r.media, err = ablage.NewRepository[mediumRow](st, "media", ablage.WithIndex("site_id", "created_at"))
+	r.media, err = ablage.NewRepository[mediumRow](st, "media", ablage.WithIndex("site_id", "created_at"), ablage.WithIndex("storage"))
+	add(err)
+	r.storages, err = ablage.NewRepository[storageRow](st, "storages")
 	add(err)
 	return r, errors.Join(errs...)
 }
@@ -244,6 +269,7 @@ func (r repos) with(tx ablage.Store) repos {
 		revisions: r.revisions.With(tx),
 		keys:      r.keys.With(tx),
 		media:     r.media.With(tx),
+		storages:  r.storages.With(tx),
 	}
 }
 
