@@ -26,7 +26,7 @@ const maxRequestBytes = 4 << 20
 
 const instructions = "OwnCMS is a content management system built for AI programs. These tools act with " +
 	"the rights of the person whose access token is used, and every change is recorded with that token's name. " +
-	"Start with whoami to see who you act as."
+	"Content belongs to sites: start with whoami to see who you act as and list_sites to see where you may work."
 
 // call is what the authentication step hands to a tool.
 type call struct {
@@ -47,6 +47,7 @@ func Handler(svc *control.Service) http.Handler {
 	srv := sdk.NewServer(&sdk.Implementation{Name: "owncms", Title: "OwnCMS", Version: svc.Version()},
 		&sdk.ServerOptions{Instructions: instructions})
 	addServerTools(srv, svc)
+	addSiteTools(srv, svc)
 	// Stateless: every request carries its own token, so there is no
 	// session to remember or to take over.
 	sdkHandler := sdk.NewStreamableHTTPHandler(

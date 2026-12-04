@@ -28,6 +28,32 @@ type userRow struct {
 	CreatedAt time.Time
 	// PasswordAt is when the password was last set.
 	PasswordAt time.Time
+	// SitesOnly: the user works only on the sites in user_sites; false,
+	// the default, on all of them.
+	SitesOnly bool
+}
+
+// siteRow is a website whose content OwnCMS keeps. Key is unique and
+// names it in addresses. Languages are language tags, DefaultLanguage one
+// of them. Version guards against two changes overwriting each other.
+type siteRow struct {
+	ID              string
+	Version         int64  `db:",version"`
+	Key             string `db:",unique"`
+	Name            string
+	Languages       []string
+	DefaultLanguage string
+	Public          bool
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+}
+
+// userSiteRow is a site a user with SitesOnly works on. It goes with the
+// user and with the site.
+type userSiteRow struct {
+	ID     string
+	UserID string `db:",ref=users,cascade"`
+	SiteID string `db:",ref=sites,cascade,index"`
 }
 
 // tokenRow is an access token of a user for AI programs and scripts (the
@@ -57,9 +83,11 @@ type activityRow struct {
 }
 
 type repos struct {
-	users    *ablage.Repository[userRow]
-	tokens   *ablage.Repository[tokenRow]
-	activity *ablage.Repository[activityRow]
+	users     *ablage.Repository[userRow]
+	tokens    *ablage.Repository[tokenRow]
+	activity  *ablage.Repository[activityRow]
+	sites     *ablage.Repository[siteRow]
+	userSites *ablage.Repository[userSiteRow]
 }
 
 func newRepos(st ablage.Store) (repos, error) {
@@ -76,15 +104,21 @@ func newRepos(st ablage.Store) (repos, error) {
 	add(err)
 	r.activity, err = ablage.NewRepository[activityRow](st, "activity")
 	add(err)
+	r.sites, err = ablage.NewRepository[siteRow](st, "sites")
+	add(err)
+	r.userSites, err = ablage.NewRepository[userSiteRow](st, "user_sites", ablage.WithUniqueIndex("user_id", "site_id"))
+	add(err)
 	return r, errors.Join(errs...)
 }
 
 // with binds every repository to the transaction tx.
 func (r repos) with(tx ablage.Store) repos {
 	return repos{
-		users:    r.users.With(tx),
-		tokens:   r.tokens.With(tx),
-		activity: r.activity.With(tx),
+		users:     r.users.With(tx),
+		tokens:    r.tokens.With(tx),
+		activity:  r.activity.With(tx),
+		sites:     r.sites.With(tx),
+		userSites: r.userSites.With(tx),
 	}
 }
 

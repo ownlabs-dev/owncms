@@ -81,10 +81,37 @@ type User struct {
 	Email     string    `json:"email"`
 	Role      string    `json:"role"`
 	CreatedAt time.Time `json:"created_at"`
+	// AllSites: the person works on every site; otherwise only on Sites
+	// (their ids).
+	AllSites bool     `json:"all_sites"`
+	Sites    []string `json:"sites"`
 }
 
+// userView is u as callers see it, without its sites (see userViews).
 func userView(u store.User) User {
-	return User{ID: u.ID, Email: u.Email, Role: u.Role, CreatedAt: u.CreatedAt}
+	return User{ID: u.ID, Email: u.Email, Role: u.Role, CreatedAt: u.CreatedAt, AllSites: !u.SitesOnly, Sites: []string{}}
+}
+
+// userViews are the users with their sites.
+func (s *Service) userViews(ctx context.Context, list ...store.User) ([]User, error) {
+	var ids []string
+	for _, u := range list {
+		if u.SitesOnly {
+			ids = append(ids, u.ID)
+		}
+	}
+	sites, err := s.store.UserSites(ctx, ids...)
+	if err != nil {
+		return nil, storeError(err)
+	}
+	out := make([]User, len(list))
+	for i, u := range list {
+		out[i] = userView(u)
+		if v := sites[u.ID]; v != nil {
+			out[i].Sites = v
+		}
+	}
+	return out, nil
 }
 
 // Credentials are a sign-in attempt. ClientIP keys the attempt limits;
@@ -227,7 +254,7 @@ func (s *Service) Setup(ctx context.Context, code string, c Credentials) (User, 
 	if err != nil {
 		return User{}, "", authError(err)
 	}
-	u, err := s.store.CreateUser(ctx, email, au.ID, store.RoleAdmin, true)
+	u, err := s.store.CreateUser(ctx, email, au.ID, store.RoleAdmin, nil, true)
 	if err != nil {
 		s.dropAuthUser(ctx, au.ID)
 		if errors.Is(err, store.ErrConflict) {
@@ -290,7 +317,10 @@ func (s *Service) SessionActor(ctx context.Context, secret string) (Actor, error
 	if err != nil {
 		return Actor{}, storeError(err)
 	}
-	a := userActor(u, ViaSession)
+	a, err := s.userActor(ctx, u, ViaSession)
+	if err != nil {
+		return Actor{}, err
+	}
 	a.sessionID = sess.ID
 	return a, nil
 }
@@ -304,7 +334,11 @@ func (s *Service) Me(ctx context.Context, a Actor) (User, error) {
 	if err != nil {
 		return User{}, storeError(err)
 	}
-	return userView(u), nil
+	v, err := s.userViews(ctx, u)
+	if err != nil {
+		return User{}, err
+	}
+	return v[0], nil
 }
 
 // SignOut ends the session with the cookie value secret.

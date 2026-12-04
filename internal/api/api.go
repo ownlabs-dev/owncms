@@ -92,6 +92,7 @@ func (s *Server) untrustedForward(r *http.Request, peer netip.Addr) {
 var routeGroups = []func(*Server, *http.ServeMux){
 	(*Server).sessionRoutes,
 	(*Server).tokenRoutes,
+	(*Server).siteRoutes,
 }
 
 // Handler returns the API routes (everything below /api/).
