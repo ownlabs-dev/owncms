@@ -16,7 +16,7 @@ command line wins.
 
 | Flag | Default | Meaning |
 |------|---------|---------|
-| `-data` | `/data` | data directory: the secret key, the SQLite database, later uploaded files |
+| `-data` | `/data` | data directory: the secret key, the SQLite database, uploaded images and files (unless they are kept elsewhere, see [[Media|Media]]) |
 | `-database` | empty | Postgres to keep the data in, as `postgres://user:password@host:5432/name?sslmode=require`; empty keeps it in SQLite in the data directory. Prefer `OWNCMS_DATABASE`: a flag with a password shows in the list of processes |
 | `-listen` | `:8080` | address of the web interface and the API, plain HTTP behind a reverse proxy |
 | `-trusted-proxies` | empty | addresses or CIDRs of reverse proxies whose `X-Forwarded-For` and `X-Forwarded-Proto` are believed, separated by commas |
@@ -31,7 +31,7 @@ command line wins.
 | `owncms.db` (with `-wal`, `-shm`) | the database, unless `-database` names Postgres |
 | `media/` | the content of uploaded images and files; back it up with the database |
 | `tmp/` | uploads while they are checked; emptied at every start |
-| `secret.key` | the key that seals secrets kept in the database; back it up with the database, it cannot be made again |
+| `secret.key` | the key that seals secrets kept in the database (the keys of storages for media); back it up with the database, it cannot be made again |
 | `owncms.lock` | held while `owncms serve` runs, so two never use one directory |
 
 The directory is made accessible only to the user OwnCMS runs as.
