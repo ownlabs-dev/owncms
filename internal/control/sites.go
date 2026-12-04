@@ -241,14 +241,10 @@ func (s *Service) DeleteSite(ctx context.Context, a Actor, ref, confirm string) 
 	if confirm != v.Name && confirm != v.Key {
 		return errorf(Invalid, "to delete the site, repeat its name %q", v.Name)
 	}
-	blobs, err := s.store.MediaBlobs(ctx, v.ID)
-	if err != nil {
-		return storeError(err)
-	}
 	if err := s.store.DeleteSite(ctx, v.ID); err != nil {
 		return storeError(err)
 	}
-	s.removeSiteMedia(blobs)
+	s.removePrefix("sites/" + v.ID + "/")
 	s.record(ctx, a, "site.delete", v.Name, "key "+v.Key)
 	return nil
 }

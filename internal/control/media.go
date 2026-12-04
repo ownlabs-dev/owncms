@@ -20,6 +20,7 @@ import (
 
 	"github.com/ownlabs-dev/depot"
 
+	"github.com/ownlabs-dev/owncms/internal/imaging"
 	"github.com/ownlabs-dev/owncms/internal/schema"
 	"github.com/ownlabs-dev/owncms/internal/store"
 )
@@ -246,9 +247,16 @@ func (s *Service) UploadMedium(ctx context.Context, a Actor, siteRef string, n N
 	m := store.Medium{SiteID: site.ID, Name: cleanName(n.Name, typ), Type: typ, Size: size, Hash: hex.EncodeToString(h.Sum(nil)),
 		Alt: encodeAlt(alt), CreatedBy: a.label()}
 	if strings.HasPrefix(typ, "image/") {
-		if typ == "image/svg+xml" {
+		switch {
+		case typ == "image/svg+xml":
 			m.Width, m.Height = imageSize(typ, bytes.NewReader(head))
-		} else {
+		case imaging.Convertible(typ):
+			// Also WebP and AVIF, and turned photos the way they are seen.
+			src := make([]byte, size)
+			if _, err := tmp.ReadAt(src, 0); err == nil {
+				m.Width, m.Height = imaging.Size(src, typ)
+			}
+		default:
 			m.Width, m.Height = imageSize(typ, io.NewSectionReader(tmp, 0, size))
 		}
 	}
@@ -348,6 +356,7 @@ func (s *Service) DeleteMedium(ctx context.Context, a Actor, siteRef, id string)
 		return storeError(err)
 	}
 	s.removeBlob(m.Blob)
+	s.removePrefix(m.Blob + "-")
 	s.record(ctx, a, "medium.delete", site.Name+" / "+m.Name, "")
 	return nil
 }
@@ -404,13 +413,14 @@ func hasKind(sc schema.Schema, kind string) bool {
 	return false
 }
 
-// MediumFile opens the content of a medium for the administration.
-func (s *Service) MediumFile(ctx context.Context, a Actor, siteRef, id string) (Medium, io.ReadSeekCloser, error) {
+// MediumFile opens the content of a medium, or of a variant of an image,
+// for the administration.
+func (s *Service) MediumFile(ctx context.Context, a Actor, siteRef, id string, v Variant) (MediumContent, error) {
 	site, m, err := s.medium(ctx, a, siteRef, id)
 	if err != nil {
-		return Medium{}, nil, err
+		return MediumContent{}, err
 	}
-	return mediumView(site, m), s.openBlob(ctx, m), nil
+	return s.mediumContent(ctx, site, m, v)
 }
 
 // openBlob reads a medium's content from the storage, a range at a time as
@@ -507,10 +517,24 @@ func (s *Service) checkMedia(ctx context.Context, site store.Site, sc schema.Sch
 	return nil
 }
 
-// removeSiteMedia removes the content of a deleted site's media.
-func (s *Service) removeSiteMedia(blobs []string) {
-	for _, b := range blobs {
-		s.removeBlob(b)
+// removePrefix removes every blob whose name starts with prefix: the
+// variants of a medium, the media of a deleted site. Failures are logged.
+func (s *Service) removePrefix(prefix string) {
+	if s.media == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	defer cancel()
+	var names []string
+	err := s.media.List(ctx, prefix, func(i depot.Info) error {
+		names = append(names, i.Name)
+		return nil
+	})
+	if err != nil {
+		slog.Warn("could not list content of media to remove", "prefix", prefix, "err", err)
+	}
+	for _, n := range names {
+		s.removeBlob(n)
 	}
 }
 

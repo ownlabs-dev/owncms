@@ -2,8 +2,8 @@
 type: Subsystem
 title: Media
 description: Images and files of a site, content in a depot.Store (media/ in the data directory), checked by their content, used by medium fields, delivered by the read API.
-tags: [media, depot, uploads]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T18:00:00Z }
+tags: [media, depot, uploads, images]
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T19:30:00Z }
 sources:
   - id: media-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/control/media.go
@@ -14,6 +14,9 @@ sources:
   - id: fetch-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/control/fetch.go
     title: internal/control/fetch.go
+  - id: variants-go
+    resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/control/variants.go
+    title: internal/control/variants.go
   - id: wiki
     resource: https://github.com/ownlabs-dev/owncms/wiki/Media
     title: wiki Media
@@ -55,6 +58,23 @@ is removed. The content of a medium never changes.
   nothing in a medium runs — not even a script in an SVG. Office files and
   ZIP are downloads.
 * The content type key `media` is reserved for the read API's path.
+
+# Variants of images
+
+`?w=<width>&format=<auto|webp|avif|jpeg|png>` on a medium's address asks
+for a variant (#32): a width from `imaging.Widths` (320 to 2560, never
+above the original), the format asked for or, for `auto`, AVIF, then WebP
+by the client's `Accept` (with `Vary: Accept`), else the image's own
+format. `internal/imaging` decodes JPEG, PNG, WebP and AVIF up to 50
+megapixels, turns JPEGs by their EXIF orientation, scales with CatmullRom
+and encodes again, which drops all metadata; SVG and GIF are delivered as
+they are. A variant is made the first time it is asked for, at most
+`maxRenders` at once and each only once even when asked for at the same
+moment, and kept as `<blob>-w<width>.<ext>` (`-full` without a width) next
+to the original, so it goes with the medium (`removePrefix`). Its ETag is
+the original's hash with that suffix. In the JSON of entries, images get a
+`srcset` of the WebP widths. The encoders: [Images without
+cgo](/decisions/images-without-cgo.md).
 
 [^media-go]: internal/control/media.go
 [^mediatypes-go]: internal/control/mediatypes.go

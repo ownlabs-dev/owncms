@@ -24,10 +24,10 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"io"
 	"log/slog"
 	"mime"
 	"net/http"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -250,43 +250,87 @@ func (s *server) siteURL(r *http.Request, site string) string {
 	return s.base(r) + "/content/" + site
 }
 
-// medium delivers a medium's content. Its address has the medium's id,
-// whose content never changes, so it may be kept for long; the name after
-// it is only for people and downloads.
+// medium delivers a medium's content, or a variant of an image (w,
+// format). Its address has the medium's id, whose content never changes,
+// so it may be kept for long; the name after it is only for people and
+// downloads.
 func (s *server) medium(w http.ResponseWriter, r *http.Request) {
-	if !onlyParams(w, r) {
+	if !onlyParams(w, r, "w", "format") {
+		return
+	}
+	v, ok := VariantOf(w, r)
+	if !ok {
 		return
 	}
 	call(w, r, func(k string) {
-		m, f, err := s.svc.ContentMediumFile(r.Context(), r.PathValue("site"), k, r.PathValue("id"))
+		c, err := s.svc.ContentMediumFile(r.Context(), r.PathValue("site"), k, r.PathValue("id"), v)
 		if err != nil {
 			writeFailure(w, err)
 			return
 		}
-		defer f.Close()
-		ServeMedium(w, r, m, f, k == "")
+		defer c.Body.Close()
+		ServeMedium(w, r, c, k == "")
 	})
 }
 
-// ServeMedium writes a medium's content with its type, ETag and ranges.
-// Its content may not run anything, even an SVG opened on its own.
-// public: anyone may read it, so shared caches may keep it.
-func ServeMedium(w http.ResponseWriter, r *http.Request, m control.Medium, f io.ReadSeeker, public bool) {
+// VariantOf reads the variant asked for (w, format) and the client's
+// Accept header; on a mistake it answers 400 and returns false.
+func VariantOf(w http.ResponseWriter, r *http.Request) (control.Variant, bool) {
+	q := r.URL.Query()
+	v := control.Variant{Format: q.Get("format"), Accept: r.Header.Get("Accept")}
+	if ws := q.Get("w"); ws != "" {
+		n, err := strconv.Atoi(ws)
+		if err != nil || n <= 0 {
+			writeError(w, http.StatusBadRequest, "w must be a width in pixels")
+			return v, false
+		}
+		v.Width = n
+	}
+	return v, true
+}
+
+// ServeMedium writes a medium's content (or a variant's) with its type,
+// ETag and ranges. Its content may not run anything, even an SVG opened on
+// its own. public: anyone may read it, so shared caches may keep it.
+func ServeMedium(w http.ResponseWriter, r *http.Request, c control.MediumContent, public bool) {
 	h := w.Header()
-	h.Set("Content-Type", m.Type)
+	h.Set("Content-Type", c.Type)
 	h.Set("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox")
-	h.Set("ETag", `"`+m.Hash+`"`)
+	h.Set("ETag", `"`+c.ETag+`"`)
+	h.Add("Vary", "Authorization")
+	if c.Vary {
+		h.Add("Vary", "Accept")
+	}
 	disposition := "inline"
-	if control.Attachment(m.Type) {
+	if control.Attachment(c.Type) {
 		disposition = "attachment"
 	}
-	h.Set("Content-Disposition", mime.FormatMediaType(disposition, map[string]string{"filename": m.Name}))
+	name := c.Medium.Name
+	if c.Type != c.Medium.Type {
+		name = strings.TrimSuffix(name, path.Ext(name)) + extOf(c.Type)
+	}
+	h.Set("Content-Disposition", mime.FormatMediaType(disposition, map[string]string{"filename": name}))
 	if public {
 		h.Set("Cache-Control", "public, max-age=31536000, immutable")
 	} else {
 		h.Set("Cache-Control", "private, max-age=31536000, immutable")
 	}
-	http.ServeContent(w, r, "", time.Time{}, f)
+	http.ServeContent(w, r, "", time.Time{}, c.Body)
+}
+
+// extOf is the file extension of an image type of a variant.
+func extOf(typ string) string {
+	switch typ {
+	case "image/jpeg":
+		return ".jpg"
+	case "image/png":
+		return ".png"
+	case "image/webp":
+		return ".webp"
+	case "image/avif":
+		return ".avif"
+	}
+	return ""
 }
 
 // LLMs writes the llms.txt of a site (https://llmstxt.org): what the site

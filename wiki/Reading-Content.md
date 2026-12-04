@@ -16,7 +16,7 @@ there. Nothing about the people who wrote the content is shown.
 | `/content/<site>/<type>` | the entries of a content type (JSON), page by page |
 | `/content/<site>/<type>/<slug>` | one entry (JSON) |
 | `/content/<site>/<type>/<slug>.md` | one entry as Markdown, for AI programs and static site generators. The address without `.md` with `Accept: text/markdown` gives the same |
-| `/content/<site>/media/<id>/<name>` | an image or file (see [[Media|Media]]) |
+| `/content/<site>/media/<id>/<name>` | an image or file; images also smaller and in web formats with `w` and `format` (see [[Media|Media]]) |
 | `/content/<site>/llms.txt` | an overview of everything published, with a link to each entry's Markdown ([llms.txt](https://llmstxt.org)) |
 
 ### Lists

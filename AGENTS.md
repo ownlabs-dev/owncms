@@ -33,6 +33,7 @@ internal/control/      the single place where operations and permission checks l
 internal/api/          the administration HTTP API below /api/ (cookie + CSRF header, or an access token)
 internal/mcp/          the endpoint for AI programs at /api/mcp (access tokens only), tools on top of internal/control
 internal/content/      the read API for websites at /content/<site>/ (JSON, Markdown, llms.txt; read and preview keys)
+internal/imaging/      resizing and converting images (WebP, AVIF without cgo; builds use the tag nodynamic)
 internal/store/        data in ablage repositories (repos.go), SQLite or Postgres; storetest/ runs tests on every database
 internal/webui/        serves the embedded web interface (build tag webui; dist/ is built from web/)
 internal/timeouts/     time limits of the HTTP server

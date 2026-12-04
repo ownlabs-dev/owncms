@@ -51,6 +51,7 @@ type Service struct {
 	tempDir     string
 	maxUpload   int64
 	fetchAddrOK func(netip.Addr) bool
+	renders     *renders
 	now         func() time.Time
 	version     string
 
@@ -69,7 +70,7 @@ type Service struct {
 // New returns a Service.
 func New(ctx context.Context, cfg Config) (*Service, error) {
 	s := &Service{store: cfg.Store, secrets: cfg.Secrets, now: cfg.Now, version: cfg.Version,
-		media: cfg.Media, tempDir: cfg.TempDir, maxUpload: cfg.MaxUpload, fetchAddrOK: publicAddr}
+		media: cfg.Media, tempDir: cfg.TempDir, maxUpload: cfg.MaxUpload, fetchAddrOK: publicAddr, renders: newRenders()}
 	if s.maxUpload <= 0 {
 		s.maxUpload = DefaultMaxUpload
 	}

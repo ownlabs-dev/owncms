@@ -36,3 +36,10 @@ export const deleteMedium = ({ site, id }: { site: string; id: string }) =>
 
 // Where the administration shows a medium's content (thumbnails, previews).
 export const mediumFileHref = (site: string, id: string) => `/api${mediaPath(site)}/${encodeSegment(id)}/file`
+
+// Images the server can resize are shown from a smaller copy in a web format, so a page of thumbnails
+// doesn't load every photo in full.
+const RESIZABLE = ['image/jpeg', 'image/png', 'image/webp', 'image/avif']
+
+export const mediumThumbHref = (site: string, medium: { id: string; type: string }) =>
+  RESIZABLE.includes(medium.type) ? `${mediumFileHref(site, medium.id)}?w=640&format=webp` : mediumFileHref(site, medium.id)

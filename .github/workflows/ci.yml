@@ -70,7 +70,7 @@ jobs:
           go-version-file: go.mod
       - name: Build with the web interface
         working-directory: .
-        run: go build -tags webui -o /dev/null ./cmd/owncms
+        run: go build -tags "webui nodynamic" -o /dev/null ./cmd/owncms
 
   okf:
     runs-on: ubuntu-latest

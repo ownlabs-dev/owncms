@@ -122,13 +122,18 @@ func (s *Server) deleteMedium(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// mediumFile delivers a medium's content to the administration.
+// mediumFile delivers a medium's content to the administration, or a
+// variant of an image (w, format) for previews.
 func (s *Server) mediumFile(w http.ResponseWriter, r *http.Request) {
-	m, f, err := s.Control.MediumFile(r.Context(), actorOf(r), r.PathValue("ref"), r.PathValue("id"))
+	v, ok := content.VariantOf(w, r)
+	if !ok {
+		return
+	}
+	c, err := s.Control.MediumFile(r.Context(), actorOf(r), r.PathValue("ref"), r.PathValue("id"), v)
 	if err != nil {
 		writeFailure(w, err)
 		return
 	}
-	defer f.Close()
-	content.ServeMedium(w, r, m, f, false)
+	defer c.Body.Close()
+	content.ServeMedium(w, r, c, false)
 }
