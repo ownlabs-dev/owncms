@@ -20,7 +20,7 @@ search `node_modules/@ui-sdk/react/docs/core.md` by heading, and read `rendering
   styles.
 - `src/shared/` holds code every module may use: `api/` (API client), `query/` (data loading, see
   below), `session/` (the signed-in person, `useSession()`, password rules), `format/` (dates and
-  times, see below), `routing/` (`guideHref()` for links to the documentation in `docs/`), `areas/` (the names of
+  times, see below), `routing/` (`guideHref()` for links to pages of the wiki), `areas/` (the names of
   the areas), `hooks/`, `ui/` (small UI pieces and the inline icons; there is no icon library).
 - `src/modules/<name>/` is one area. A module exports a `PanelModule` from its `index.ts`, listed in
   `src/modules/registry.ts`. Modules never import from each other. `tokens` and `activity` one area each;

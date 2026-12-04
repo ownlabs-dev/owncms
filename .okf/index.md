@@ -6,7 +6,7 @@ okf_version: "0.2"
 
 Project knowledge for people and agents working on OwnCMS: architecture,
 vocabulary, conventions and the reasons behind decisions. It complements
-`AGENTS.md` and `docs/`; where they disagree, the code and `AGENTS.md` win.
+`AGENTS.md` and `wiki/`; where they disagree, the code and `AGENTS.md` win.
 
 * [OwnCMS at a glance](overview.md) - What OwnCMS is, how it runs, what it is built from, and where to start reading this bundle.
 * [Roadmap of version 1](roadmap.md) - The parts of version 1 in the order they are built, and what comes after.
