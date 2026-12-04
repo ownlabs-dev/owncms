@@ -11,10 +11,13 @@ import (
 	"net/http/httptest"
 	"net/netip"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/ownlabs-dev/depot"
 
+	"github.com/ownlabs-dev/owncms/internal/imaging"
+	"github.com/ownlabs-dev/owncms/internal/schema"
 	"github.com/ownlabs-dev/owncms/internal/store"
 	"github.com/ownlabs-dev/owncms/internal/store/storetest"
 )
@@ -157,10 +160,11 @@ func TestMedia(t *testing.T) {
 		if cm := e.Values["picture"].(ContentMedium); cm.Alt != "The team" {
 			t.Fatalf("alt in English: %#v", cm)
 		}
-		fm, f, err := svc.ContentMediumFile(ctx, "blog", "", m.ID)
+		c, err := svc.ContentMediumFile(ctx, "blog", "", m.ID, Variant{})
 		if err != nil {
 			t.Fatal(err)
 		}
+		fm, f := c.Medium, c.Body
 		if _, err := f.Seek(8, io.SeekStart); err != nil {
 			t.Fatal(err)
 		}
@@ -259,5 +263,122 @@ func TestFetchMedium(t *testing.T) {
 		}
 		_, err = svc.FetchMedium(ctx, admin, "blog", srv.URL+"/nope", "", nil)
 		wantKind(t, err, Invalid)
+	})
+}
+
+func TestMediaVariants(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, st *store.Store) {
+		ctx := context.Background()
+		svc, admin := setUp(t, st)
+		blogSetup(t, svc, admin)
+		m, err := svc.UploadMedium(ctx, admin, "blog", NewMedium{Name: "wide.png", Body: bytes.NewReader(pngBytes(t, 1000, 500))})
+		if err != nil {
+			t.Fatal(err)
+		}
+		read := func(c MediumContent) []byte {
+			t.Helper()
+			defer c.Body.Close()
+			b, err := io.ReadAll(c.Body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return b
+		}
+
+		// Made the first time, kept and read back after; many at once get
+		// the same.
+		var wg sync.WaitGroup
+		got := make([][]byte, 5)
+		for i := range got {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				c, err := svc.MediumFile(ctx, admin, "blog", m.ID, Variant{Width: 640, Format: "webp"})
+				if err != nil {
+					t.Error(err)
+					return
+				}
+				got[i] = read(c)
+			}()
+		}
+		wg.Wait()
+		for i := range got {
+			if !bytes.Equal(got[i], got[0]) || len(got[0]) == 0 {
+				t.Fatalf("variant %d differs", i)
+			}
+		}
+		c, err := svc.ContentMediumFile(ctx, "blog", "", m.ID, Variant{Width: 640, Format: "webp"})
+		if err != nil || c.Type != "image/webp" || c.ETag != m.Hash+"-w640.webp" || c.Vary || !bytes.Equal(read(c), got[0]) {
+			t.Fatalf("kept variant %+v %v", c, err)
+		}
+		if w, h := imaging.Size(got[0], "image/webp"); w != 640 || h != 320 {
+			t.Fatalf("variant size %dx%d", w, h)
+		}
+
+		// auto follows Accept; the original when nothing would change.
+		c, _ = svc.ContentMediumFile(ctx, "blog", "", m.ID, Variant{Format: "auto", Accept: "image/avif,image/webp,*/*"})
+		if c.Type != "image/avif" || !c.Vary || c.ETag != m.Hash+"-full.avif" {
+			t.Fatalf("auto with AVIF: %+v", c)
+		}
+		read(c)
+		c, _ = svc.ContentMediumFile(ctx, "blog", "", m.ID, Variant{Format: "auto", Accept: "*/*"})
+		if c.Type != "image/png" || c.ETag != m.Hash || !c.Vary {
+			t.Fatalf("auto without web formats: %+v", c)
+		}
+		read(c)
+		c, _ = svc.ContentMediumFile(ctx, "blog", "", m.ID, Variant{Width: 2560, Format: "png"})
+		if c.ETag != m.Hash {
+			t.Fatalf("not larger than the original: %+v", c)
+		}
+		read(c)
+		for _, v := range []Variant{{Width: 641}, {Format: "gif"}} {
+			_, err := svc.ContentMediumFile(ctx, "blog", "", m.ID, v)
+			wantKind(t, err, Invalid)
+		}
+
+		// SVG is delivered as it is.
+		svg, err := svc.UploadMedium(ctx, admin, "blog", NewMedium{Name: "a.svg", Body: strings.NewReader(`<svg viewBox="0 0 10 10"/>`)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		c, err = svc.ContentMediumFile(ctx, "blog", "", svg.ID, Variant{Width: 320, Format: "webp"})
+		if err != nil || c.Type != "image/svg+xml" {
+			t.Fatalf("svg %+v %v", c, err)
+		}
+		read(c)
+
+		// The read API offers the widths.
+		pt, _ := svc.ContentType(ctx, admin, "blog", "person")
+		pt.Schema.Fields = append(pt.Schema.Fields, schema.Field{Key: "photo", Kind: schema.Medium})
+		if _, err := svc.UpdateContentType(ctx, admin, "blog", "person", ContentTypeChange{Schema: []byte(jsonOf(t, pt.Schema))}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := svc.CreateEntry(ctx, admin, "blog", "person", NewEntry{Values: vals(t, `{"name": "Ada", "photo": "`+m.ID+`"}`), Publish: true}); err != nil {
+			t.Fatal(err)
+		}
+		e, err := svc.ContentEntry(ctx, "blog", "", "person", "ada", ContentQuery{Base: "https://x"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		set := e.Values["photo"].(ContentMedium).Srcset
+		if !strings.Contains(set, "/wide.png?w=320&format=webp 320w, ") || !strings.HasSuffix(set, "/wide.png?w=1280&format=webp 1000w") {
+			t.Fatalf("srcset %q", set)
+		}
+
+		// The variants go with the medium.
+		if _, err := svc.UpdateEntry(ctx, admin, "blog", "person/ada", EntryChange{Values: vals(t, `{"photo": null}`)}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := svc.PublishEntry(ctx, admin, "blog", "person/ada", 0, ""); err != nil {
+			t.Fatal(err)
+		}
+		if err := svc.DeleteMedium(ctx, admin, "blog", m.ID); err != nil {
+			t.Fatal(err)
+		}
+		left := 0
+		svc.media.List(ctx, "sites/", func(depot.Info) error { left++; return nil })
+		if left != 1 { // the SVG
+			t.Fatalf("%d blobs left", left)
+		}
 	})
 }

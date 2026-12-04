@@ -1,8 +1,11 @@
 package content
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"image"
+	"image/png"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -247,5 +250,30 @@ func TestReadAPIMedia(t *testing.T) {
 	}
 	if _, md := f.get("/content/blog/person/ada.md", nil); !strings.Contains(md, "![Our \\[logo\\]](https://cms.example.com"+path+")") {
 		t.Fatalf("medium in Markdown: %s", md)
+	}
+}
+
+func TestReadAPIVariants(t *testing.T) {
+	f := newFixture(t)
+	var b bytes.Buffer
+	png.Encode(&b, image.NewRGBA(image.Rect(0, 0, 800, 400)))
+	m, err := f.svc.UploadMedium(context.Background(), f.admin, "blog", control.NewMedium{Name: "wide.png", Body: &b})
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := "/content/blog/media/" + m.ID + "/wide.png"
+	res, body := f.get(path+"?w=320&format=webp", nil)
+	if res.StatusCode != 200 || res.Header.Get("Content-Type") != "image/webp" || res.Header.Get("ETag") != `"`+m.Hash+`-w320.webp"` ||
+		res.Header.Get("Content-Disposition") != "inline; filename=wide.webp" || len(body) == 0 || res.Header.Get("Vary") != "Authorization" {
+		t.Fatalf("variant: %d %v", res.StatusCode, res.Header)
+	}
+	res, _ = f.get(path+"?w=640", map[string]string{"Accept": "image/webp,*/*"})
+	if res.Header.Get("Content-Type") != "image/webp" || !strings.Contains(strings.Join(res.Header.Values("Vary"), ","), "Accept") {
+		t.Fatalf("auto: %v", res.Header)
+	}
+	for q, want := range map[string]string{"?w=100": "the width must be one of", "?w=x": "w must be a width", "?format=bmp": "the format must be", "?size=2": `no parameter \"size\"`} {
+		if res, body := f.get(path+q, nil); res.StatusCode != 400 || !strings.Contains(strings.ToLower(body), strings.ToLower(want)) {
+			t.Errorf("%s: %d %s", q, res.StatusCode, body)
+		}
 	}
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { altText, fileNameProblem, kindLabel, mediumAddress, mediumFacts, sizeText } from './rules.ts'
+import { mediumThumbHref } from './api.ts'
 
 describe('media rules', () => {
   it('says what a file is in words', () => {
@@ -32,5 +33,13 @@ describe('media rules', () => {
     expect(fileNameProblem(' ')).toBe('Enter a file name.')
     expect(fileNameProblem('a/b.png')).toBe('A file name has no slashes.')
     expect(fileNameProblem('team.png')).toBeNull()
+  })
+})
+
+describe('mediumThumbHref', () => {
+  it('asks for a smaller copy of images the server can resize', () => {
+    expect(mediumThumbHref('blog', { id: 'm1', type: 'image/jpeg' })).toBe('/api/sites/blog/media/m1/file?w=640&format=webp')
+    expect(mediumThumbHref('blog', { id: 'm2', type: 'image/svg+xml' })).toBe('/api/sites/blog/media/m2/file')
+    expect(mediumThumbHref('blog', { id: 'm3', type: 'image/gif' })).toBe('/api/sites/blog/media/m3/file')
   })
 })

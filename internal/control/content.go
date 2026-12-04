@@ -3,7 +3,6 @@ package control
 import (
 	"context"
 	"errors"
-	"io"
 	"maps"
 	"net/url"
 	"slices"
@@ -578,6 +577,8 @@ type ContentMedium struct {
 	Width  int    `json:"width,omitempty"`
 	Height int    `json:"height,omitempty"`
 	Alt    any    `json:"alt"`
+	// Srcset offers smaller widths of an image in WebP, for <img srcset>.
+	Srcset string `json:"srcset,omitempty"`
 }
 
 // MediumPath is the address of a medium's content below the read API's
@@ -611,6 +612,7 @@ func (s *Service) expandMedia(ctx context.Context, r contentReader, list []Conte
 		v := mediumView(r.site, m)
 		cm := ContentMedium{ID: v.ID, URL: strings.TrimRight(base, "/") + MediumPath(r.site.Key, v.ID, v.Name), Name: v.Name, Type: v.Type,
 			Size: v.Size, Width: v.Width, Height: v.Height, Alt: v.Alt}
+		cm.Srcset = srcset(cm.URL, v)
 		if lang != "" {
 			alt, ok := v.Alt[lang]
 			if !ok {
@@ -692,17 +694,17 @@ func mapMedia(sc schema.Schema, values map[string]any, fn func(id string) any) {
 
 // ContentMediumFile opens a medium of a site for the read API, if the
 // reader may read the site.
-func (s *Service) ContentMediumFile(ctx context.Context, siteKey, key, id string) (Medium, io.ReadSeekCloser, error) {
+func (s *Service) ContentMediumFile(ctx context.Context, siteKey, key, id string, v Variant) (MediumContent, error) {
 	r, err := s.reader(ctx, siteKey, key)
 	if err != nil {
-		return Medium{}, nil, err
+		return MediumContent{}, err
 	}
 	m, err := s.store.Medium(ctx, r.site.ID, id)
 	if errors.Is(err, store.ErrNotFound) {
-		return Medium{}, nil, errMediumNotFound
+		return MediumContent{}, errMediumNotFound
 	}
 	if err != nil {
-		return Medium{}, nil, storeError(err)
+		return MediumContent{}, storeError(err)
 	}
-	return mediumView(r.site, m), s.openBlob(ctx, m), nil
+	return s.mediumContent(ctx, r.site, m, v)
 }

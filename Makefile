@@ -8,7 +8,7 @@ web:
 # "owncms version" and the administration show.
 VERSION ?= dev
 build: web
-	go build -tags webui -ldflags "-X main.version=$(VERSION)" -o bin/owncms ./cmd/owncms
+	go build -tags "webui nodynamic" -ldflags "-X main.version=$(VERSION)" -o bin/owncms ./cmd/owncms
 
 # Memory and SQLite.
 test:

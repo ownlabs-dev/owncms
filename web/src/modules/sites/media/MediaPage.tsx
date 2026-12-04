@@ -5,7 +5,7 @@ import { hrefWithQuery, useSearchParams } from '../../../shared/routing/index.ts
 import { EmptyState, ErrorState, LoadingState, PageHeader, PageTabs, Section } from '../../../shared/ui/index.ts'
 import { siteHref } from '../rules.ts'
 import type { Site } from '../types.ts'
-import { listMedia, mediaKey, mediumFileHref } from './api.ts'
+import { listMedia, mediaKey, mediumThumbHref } from './api.ts'
 import { altText, isImage, kindLabel, mediumFacts } from './rules.ts'
 import type { MediaKind, Medium } from './types.ts'
 import { Uploader } from './Uploader.tsx'
@@ -21,7 +21,7 @@ const FILTERS: { id: MediaKind; label: string }[] = [
 // A small picture of a medium: the image itself, or a tile naming the kind of file.
 export function MediumThumb({ site, language, medium }: { site: string; language: string; medium: Medium }) {
   if (isImage(medium)) {
-    return <img className="medium-thumb" src={mediumFileHref(site, medium.id)} alt={altText(medium, language)} loading="lazy" />
+    return <img className="medium-thumb" src={mediumThumbHref(site, medium)} alt={altText(medium, language)} loading="lazy" />
   }
   return (
     <span className="medium-thumb medium-thumb-file" aria-hidden="true">
