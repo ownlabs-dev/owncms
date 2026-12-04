@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { guideHref } from './guide.ts'
 
 describe('guideHref', () => {
-  it('links to a page of the documentation, not the wiki', () => {
-    expect(guideHref('Backups')).toBe('https://github.com/ownlabs-dev/owncms/blob/main/docs/Backups.md')
-    expect(guideHref('Reference', 'behind-a-reverse-proxy')).toBe(
-      'https://github.com/ownlabs-dev/owncms/blob/main/docs/Reference.md#behind-a-reverse-proxy',
+  it('links to a page of the wiki', () => {
+    expect(guideHref('AI-programs')).toBe('https://github.com/ownlabs-dev/owncms/wiki/AI-programs')
+    expect(guideHref('Reference', 'the-data-directory')).toBe(
+      'https://github.com/ownlabs-dev/owncms/wiki/Reference#the-data-directory',
     )
   })
 })

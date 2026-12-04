@@ -44,7 +44,7 @@ the setup code from the log. With Postgres instead of SQLite:
 bin/owncms serve -data ./data -database 'postgres://user:password@localhost:5432/owncms?sslmode=disable'
 ```
 
-All flags: [docs/Reference.md](docs/Reference.md).
+All flags: [Reference](https://github.com/ownlabs-dev/owncms/wiki/Reference).
 
 ## AI programs (MCP)
 
@@ -59,7 +59,7 @@ claude mcp add --transport http owncms https://cms.example.com/api/mcp \
 
 ## Documentation
 
-- [docs/](docs/README.md): using and running OwnCMS
+- [Wiki](https://github.com/ownlabs-dev/owncms/wiki): using and running OwnCMS
 - [CONTRIBUTING.md](CONTRIBUTING.md): building, testing, running it locally
 - [AGENTS.md](AGENTS.md): the rules for people and AI coding agents
 - [.okf/](.okf/index.md): architecture, decisions and the roadmap

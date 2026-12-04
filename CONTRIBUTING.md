@@ -13,7 +13,7 @@ Thanks for wanting to help. A few things make it easier for everyone:
   its own in [web/AGENTS.md](web/AGENTS.md).
 - **Conventional Commits** for every commit and the pull request title
   (`feat: …`, `fix: …`, `docs: …`); the `commits` check enforces it.
-- **Docs in the same pull request:** update the page in [`docs/`](docs/README.md)
+- **Docs in the same pull request:** update the page in [`wiki/`](wiki/)
   that describes the behaviour you change, and the matching concept in
   [`.okf/`](.okf/index.md) when a rule, a decision or how a subsystem works
   changes (see [AGENTS.md](AGENTS.md#project-knowledge-okf)).

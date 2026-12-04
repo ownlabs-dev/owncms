@@ -2,7 +2,8 @@
 
 Guidance for AI coding agents (and people) working on OwnCMS. The web
 interface has its own rules in [`web/AGENTS.md`](web/AGENTS.md); read both
-when you touch `web/`. User documentation lives in [`docs/`](docs/README.md).
+when you touch `web/`. User documentation lives in [`wiki/`](wiki/) and is copied to the
+[GitHub wiki](https://github.com/ownlabs-dev/owncms/wiki) by the `wiki` workflow.
 Project knowledge for maintainers (architecture, vocabulary, conventions and
 why decisions were made) is in [`.okf/`](.okf/index.md); see
 [Project knowledge](#project-knowledge-okf).
@@ -36,7 +37,8 @@ internal/webui/        serves the embedded web interface (build tag webui; dist/
 internal/timeouts/     time limits of the HTTP server
 web/                   the web interface: React + Vite + ui-sdk (see web/AGENTS.md)
 scripts/               commit-type.sh, the Conventional Commits check
-docs/                  user documentation
+wiki/                  user documentation (copied to the GitHub wiki on every push to main)
+docs/images/           the mark and logos, for the README
 .okf/                  project knowledge bundle (Open Knowledge Format), see below
 .claude/skills/        agent skills for this repository (okf, okf-validate, okf-visualize)
 CONTRIBUTING.md        building, testing, running it locally; SECURITY.md: reporting vulnerabilities
@@ -101,8 +103,10 @@ and click through the flow in a browser, light and dark, desktop and
 
 ## Documentation
 
-Update the page in [`docs/`](docs/README.md) (and the README where it
-covers the same) in the same PR as the behaviour it describes.
+Update the page in [`wiki/`](wiki/) (and the README where it covers the
+same) in the same PR as the behaviour it describes. Never edit the GitHub
+wiki itself: the `wiki` workflow replaces it with `wiki/` on every push to
+`main`. Links between wiki pages use `[[Title|Page-Name]]`.
 
 ## Project knowledge (.okf)
 
@@ -110,7 +114,7 @@ covers the same) in the same PR as the behaviour it describes.
 [Open Knowledge Format](https://github.com/GoogleCloudPlatform/knowledge-catalog/tree/main/okf):
 one markdown file per concept, with YAML frontmatter. It explains the
 architecture, the vocabulary, the conventions and the reasons behind
-decisions, and links to the code, this file and `docs/`. When the bundle and
+decisions, and links to the code, this file and `wiki/`. When the bundle and
 the code disagree, the code and this file win; fix the bundle.
 
 - **Read** `.okf/index.md` first when you start on an unfamiliar area, then
