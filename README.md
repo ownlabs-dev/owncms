@@ -8,9 +8,10 @@
 A content management system built for AI programs first — in one Go
 program, on your own server.
 
-> **Early stage.** OwnCMS is being built in the open. Today it runs, signs
-> people in and gives AI programs access with access tokens; sites, content
-> types and entries come next ([roadmap](.okf/roadmap.md)).
+> **Early stage.** OwnCMS is being built in the open. Today it keeps sites,
+> content types and entries with their history, gives AI programs tools for
+> all of it and websites a read API; media, search and webhooks come next
+> ([roadmap](.okf/roadmap.md)).
 
 ## Why OwnCMS
 
@@ -20,11 +21,12 @@ program, on your own server.
   recorded with the program's name.
 - **Your content model, understood by the model.** You define content types
   with their fields; AI programs get a tool per type that tells them exactly
-  which fields exist and what they accept. *(planned)*
+  which fields exist and what they accept.
 - **Nothing gets lost.** Every save is a revision with who, why and when,
-  with a comparison and undo. *(planned)*
+  with a comparison and undo.
 - **Headless.** Build your site with any framework and read published
-  content as JSON or Markdown; drafts through a preview. *(planned)*
+  content as JSON or Markdown, with an `llms.txt` per site; drafts through
+  a preview key ([how](https://github.com/ownlabs-dev/owncms/wiki/Reading-Content)).
 - **One program.** One binary with its web interface built in, on SQLite in
   a data directory or on Postgres.
 

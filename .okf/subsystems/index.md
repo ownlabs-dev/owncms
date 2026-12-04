@@ -4,4 +4,5 @@
 * [Store](store-ablage.md) - The data in typed ablage repositories on SQLite or Postgres, with sesam's tables in the same store.
 * [Schemas of content types](schema.md) - internal/schema, the fields of a content type, checking schemas and entry values, and the JSON Schema for AI programs; no database.
 * [Endpoint for AI programs](mcp.md) - The MCP endpoint at /api/mcp, stateless, access tokens only, tools on top of internal/control.
+* [Read API for websites](read-api.md) - internal/content at /content/<site>/, published content as JSON, Markdown per entry and llms.txt, read keys and preview keys, ETags.
 * [Web interface](web-ui.md) - The administration at /admin/, a React app embedded in the binary with the build tag webui.

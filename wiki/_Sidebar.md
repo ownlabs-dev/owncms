@@ -8,6 +8,7 @@
 - [[Sites|Sites]]
 - [[Content types|Content-Types]]
 - [[Entries|Entries]]
+- [[Reading content|Reading-Content]]
 - [[People|People]]
 - [[Two-factor sign-in|Two-Factor]]
 - [[AI programs|AI-programs]]

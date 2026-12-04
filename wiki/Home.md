@@ -2,7 +2,7 @@
 
 OwnCMS is a content management system built for AI programs first, in one Go program on your own server. People and AI programs work on the same content with the same rights: every action in the administration is also a tool for AI programs, and every change is recorded with who made it.
 
-> **Early stage.** Today OwnCMS runs, signs people in and gives AI programs access with access tokens; sites, content types and entries follow. What is built and what comes next: the [roadmap](https://github.com/ownlabs-dev/owncms/blob/main/.okf/roadmap.md).
+> **Early stage.** Today OwnCMS keeps sites, content types and entries with their history, gives AI programs tools for all of it and websites a read API; media, search and webhooks follow. What is built and what comes next: the [roadmap](https://github.com/ownlabs-dev/owncms/blob/main/.okf/roadmap.md).
 
 ## Pages
 
@@ -11,6 +11,7 @@ OwnCMS is a content management system built for AI programs first, in one Go pro
 - [[People|People]]: administrators and editors, on all sites or some
 - [[Content types|Content-Types]]: the kinds of content of a site and their fields
 - [[Entries|Entries]]: writing, publishing and the bin
+- [[Reading content|Reading-Content]]: how your website reads the content, keys and previews
 - [[Sites|Sites]]: sites, their languages, and people who work only on some sites
 - [[AI programs|AI-programs]]: connect an AI program with an access token
 - [[Reference|Reference]]: commands, flags, environment variables and the data directory

@@ -3,7 +3,7 @@ type: Roadmap
 title: Roadmap of version 1
 description: The parts of version 1 in the order they are built, and what comes after.
 tags: [roadmap, planning]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T17:00:00Z }
 status: draft
 stale_after: 2027-02-01
 ---
@@ -17,7 +17,7 @@ Each step is one or more pull requests and updates this list. Version 1 is the m
 | 1 | Scaffold: `owncms serve` on SQLite or Postgres, sign-in with sesam and the setup code, `control`/`api`/`mcp` with the actor, access tokens, activity log, web interface with sign-in, CI on both databases, this bundle | done | [#1](https://github.com/ownlabs-dev/owncms/pull/1) |
 | 2 | Sites (ablage tenant scopes), roles admin and editor limited to sites, managing people, two-factor sign-in | done | [#2](https://github.com/ownlabs-dev/owncms/issues/2), [#3](https://github.com/ownlabs-dev/owncms/issues/3), [#4](https://github.com/ownlabs-dev/owncms/issues/4) |
 | 3 | Content types with a field schema, entries with languages, draft and published version, revisions with diff and undo, editing in the web interface | done | [#5](https://github.com/ownlabs-dev/owncms/issues/5), [#6](https://github.com/ownlabs-dev/owncms/issues/6), [#7](https://github.com/ownlabs-dev/owncms/issues/7), [#8](https://github.com/ownlabs-dev/owncms/issues/8) |
-| 4 | MCP tools generated per content type, the public read API with preview tokens, `llms.txt` and Markdown per entry | in progress: tools per content type (#9) | [#9](https://github.com/ownlabs-dev/owncms/issues/9), [#10](https://github.com/ownlabs-dev/owncms/issues/10) |
+| 4 | MCP tools generated per content type, the public read API with preview tokens, `llms.txt` and Markdown per entry | done | [#9](https://github.com/ownlabs-dev/owncms/issues/9), [#10](https://github.com/ownlabs-dev/owncms/issues/10) |
 | 5 | Media on depot | | [#11](https://github.com/ownlabs-dev/owncms/issues/11) |
 | 6 | Full-text search: FTS5 on SQLite, tsvector on Postgres | | [#12](https://github.com/ownlabs-dev/owncms/issues/12) |
 | 7 | Webhooks on publish, unpublish and delete | | [#13](https://github.com/ownlabs-dev/owncms/issues/13) |
