@@ -28,6 +28,7 @@ the URL from `-database` with up to 10 connections. Both migrate at start;
 | `tokens` | access tokens as SHA-256, access, expiry, last use |
 | `activity` | the activity log, numbered by `seq` |
 | `sites` | key (unique), name, languages, default language, public; `version` against overwriting |
+| `content_types` | per site (unique `site_id`, `key`): name, description, the schema as JSON, `version`; goes with the site |
 | `user_sites` | the sites of a user with `sites_only`; goes with the user and with the site |
 | `auth_*` | sesam's: users, sessions, accounts, verifications, attempt counters |
 

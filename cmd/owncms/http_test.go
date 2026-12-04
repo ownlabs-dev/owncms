@@ -114,6 +114,29 @@ func TestHTTP(t *testing.T) {
 		if code, body := do(browser, "PATCH", "/api/sites/company-blog", `{"version":99,"name":"x"}`, csrf); code != 409 {
 			t.Fatalf("stale site change: %d %s", code, body)
 		}
+		// Content types through MCP: the schema goes in as an object, the
+		// entry schema comes back.
+		ctype := `{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"create_content_type","arguments":{"site":"company-blog","key":"post","name":"Blog post",` +
+			`"schema":{"fields":[{"key":"title","kind":"text","required":true,"translatable":true},{"key":"sections","kind":"blocks","allowed_blocks":["hero"]}],` +
+			`"blocks":[{"key":"hero","fields":[{"key":"heading","kind":"text"}]}]}}}}`
+		if code, body := do(http.DefaultClient, "POST", "/api/mcp", ctype, mcpHeaders); code != 200 || strings.Contains(body, `"isError":true`) || !strings.Contains(body, `"label":"Title"`) {
+			t.Fatalf("mcp create_content_type: %d %s", code, body)
+		}
+		desc := `{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"describe_content_type","arguments":{"site":"company-blog","type":"post"}}}`
+		if code, body := do(http.DefaultClient, "POST", "/api/mcp", desc, mcpHeaders); code != 200 || strings.Contains(body, `"isError":true`) || !strings.Contains(body, `"entry_schema"`) || !strings.Contains(body, `"const":"hero"`) {
+			t.Fatalf("mcp describe_content_type: %d %s", code, body)
+		}
+		dsite := `{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"describe_site","arguments":{"site":"company-blog"}}}`
+		if code, body := do(http.DefaultClient, "POST", "/api/mcp", dsite, mcpHeaders); code != 200 || !strings.Contains(body, `"content_types":[{"key":"post"`) {
+			t.Fatalf("mcp describe_site: %d %s", code, body)
+		}
+		if code, body := do(browser, "POST", "/api/sites/company-blog/types", `{"key":"page","name":"Page","schema":{"fields":[{"key":"title","kind":"text","max_lenght":3}]}}`, csrf); code != 400 || !strings.Contains(body, "max_lenght") {
+			t.Fatalf("misspelt option over the API: %d %s", code, body)
+		}
+		if code, body := do(browser, "GET", "/api/sites/company-blog/types/post/entry-schema", "", nil); code != 200 || !strings.Contains(body, `"additionalProperties":false`) {
+			t.Fatalf("entry schema over the API: %d %s", code, body)
+		}
+
 		if code, _ := do(browser, "DELETE", "/api/sites/company-blog", `{"confirm":"Company blog"}`, csrf); code != 204 {
 			t.Fatalf("delete site: %d", code)
 		}

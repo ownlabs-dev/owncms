@@ -10,6 +10,9 @@ describe('describeActivity', () => {
     ['token.delete', 'Claude', 'anna deleted the access token Claude'],
     ['user.password', 'anna@example.com', 'anna changed their password'],
     ['user.password-reset', 'max@example.com', 'A new password was set for max@example.com'],
+    ['type.create', 'Blog / Blog post', 'anna added the content type Blog / Blog post'],
+    ['type.update', 'Blog / Article', 'anna changed the content type Blog / Article'],
+    ['type.delete', 'Blog / Article', 'anna deleted the content type Blog / Article'],
   ])('describes %s', (action, target, sentence) => {
     expect(describeActivity(entry(action, target))).toBe(sentence)
   })
@@ -116,5 +119,15 @@ describe('two-factor sign-in', () => {
     ],
   ])('%s %s', (action, detail, want) => {
     expect(describeDetail({ action, detail })).toBe(want)
+  })
+})
+
+describe('content type details', () => {
+  it('says what changed in words', () => {
+    expect(describeDetail({ action: 'type.create', detail: 'key blog_post' })).toBe('Short name blog_post')
+    expect(describeDetail({ action: 'type.update', detail: 'name Article, description, fields' })).toBe(
+      'Renamed to Article · New description · Fields changed',
+    )
+    expect(describeDetail({ action: 'type.delete', detail: 'key post' })).toBe('')
   })
 })

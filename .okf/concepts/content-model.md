@@ -14,7 +14,10 @@ This describes steps 2 to 7 of the [roadmap](/roadmap.md). It changes into
 a description of the code as the steps are built. Built so far: sites
 (`internal/control/sites.go`): key, name, languages with a default
 language normalised as language tags ("de-CH"), public, a version against
-overwriting changes.
+overwriting changes. Content types (`internal/control/types.go`): key that
+never changes, name, description, schema (see
+[Schemas of content types](/subsystems/schema.md)); a type another one
+refers to cannot be deleted.
 
 # Parts
 

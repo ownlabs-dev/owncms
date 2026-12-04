@@ -35,6 +35,8 @@ jobs:
       - run: test -z "$(gofmt -l .)"
       - run: go vet ./...
       - run: go test -race ./...
+      - name: Fuzz the schema parser
+        run: go test ./internal/schema -run '^$' -fuzz FuzzParse -fuzztime 30s
       - name: Test the commit check
         run: scripts/commit-type_test.sh
 

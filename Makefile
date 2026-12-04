@@ -1,4 +1,4 @@
-.PHONY: web build test test-postgres postgres postgres-stop okf
+.PHONY: web build test fuzz test-postgres postgres postgres-stop okf
 
 # Node comes from nvm on the maintainer's machine, so load it first.
 web:
@@ -13,6 +13,11 @@ build: web
 # Memory and SQLite.
 test:
 	go vet ./... && go test ./...
+
+# The schema parser, for a minute (FUZZTIME=5m for longer).
+FUZZTIME ?= 1m
+fuzz:
+	go test ./internal/schema -run '^$$' -fuzz FuzzParse -fuzztime $(FUZZTIME)
 
 # Also Postgres: start one with "make postgres" first.
 PG_DSN := postgres://postgres@localhost:55432/postgres?sslmode=disable

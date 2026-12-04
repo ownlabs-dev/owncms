@@ -30,4 +30,7 @@ password, never by a program with a token.
 | `list_sites`, `describe_site` | the sites the person works on, with their languages |
 | `create_site`, `update_site`, `delete_site` | add, change and delete sites, as the person may (deleting repeats the site's name) |
 
-Tools for content types and entries follow with the next versions.
+| `list_content_types`, `describe_content_type` | the content types of a site; `describe_content_type` also gives the JSON Schema of an entry's values |
+| `create_content_type`, `update_content_type`, `delete_content_type` | define content types and their fields (administrators; see [[Content types|Content-Types]]) |
+
+`describe_site` lists a site's content types too. Tools for entries follow with the next versions.
