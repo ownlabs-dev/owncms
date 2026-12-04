@@ -31,6 +31,9 @@ type userRow struct {
 	// SitesOnly: the user works only on the sites in user_sites; false,
 	// the default, on all of them.
 	SitesOnly bool
+	// PasswordChange: the password was set by an admin and must be
+	// changed at the next sign-in before anything else.
+	PasswordChange bool
 }
 
 // siteRow is a website whose content OwnCMS keeps. Key is unique and

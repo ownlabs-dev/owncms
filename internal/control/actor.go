@@ -42,6 +42,9 @@ type Actor struct {
 	sessionID string // sesam's id of the session, to keep it on password change
 	tokenName string // for the activity log
 	sites     []string
+	// passwordChange: signed in with a password an admin set; nothing but
+	// changing it (and seeing who is signed in) works until then.
+	passwordChange bool
 }
 
 // System is OwnCMS itself, e.g. a background loop.
@@ -99,7 +102,22 @@ func needAuth(a Actor) error {
 	if !a.authenticated() {
 		return errorf(Unauthenticated, "please sign in")
 	}
+	if a.passwordChange {
+		return &Error{Kind: Forbidden, Code: CodePasswordChange,
+			Msg: "your password was set by an administrator; choose your own password first"}
+	}
 	return nil
+}
+
+// CodePasswordChange: the person must change the password an admin set
+// before anything else (Error.Code).
+const CodePasswordChange = "password_change_required"
+
+// pending is a, allowed to do what a person who must change their
+// password may: see who they are and change it.
+func pending(a Actor) Actor {
+	a.passwordChange = false
+	return a
 }
 
 var (
