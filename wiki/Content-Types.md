@@ -59,4 +59,4 @@ An entry holds one value per field. A translatable field holds one value per lan
 
 ## Changing and deleting
 
-Two people changing the same content type at once cannot overwrite each other: the second change is refused. A content type another one refers to cannot be deleted until that reference is gone; deleting asks to repeat the name. Entries come next ([roadmap](https://github.com/ownlabs-dev/owncms/blob/main/.okf/roadmap.md)); then changing a type will say how many entries a change affects.
+Two people changing the same content type at once cannot overwrite each other: the second change is refused. A change of fields that would remove values of existing entries says how many and which, and needs a confirmation (see [[Entries|Entries]]). A content type another one refers to cannot be deleted until that reference is gone; deleting it deletes its entries and asks to repeat the name.

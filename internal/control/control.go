@@ -68,9 +68,10 @@ func New(ctx context.Context, cfg Config) (*Service, error) {
 // Version is the version OwnCMS was built as.
 func (s *Service) Version() string { return s.version }
 
-// Run does the background work until ctx ends: for now removing ended
-// sessions.
+// Run does the background work until ctx ends: removing ended sessions
+// and emptying the bin of entries.
 func (s *Service) Run(ctx context.Context) {
+	go s.runBinCleanup(ctx)
 	s.runSessionCleanup(ctx)
 }
 

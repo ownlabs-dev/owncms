@@ -7,6 +7,7 @@
 - [[Getting Started|Getting-Started]]
 - [[Sites|Sites]]
 - [[Content types|Content-Types]]
+- [[Entries|Entries]]
 - [[People|People]]
 - [[Two-factor sign-in|Two-Factor]]
 - [[AI programs|AI-programs]]

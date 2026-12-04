@@ -17,7 +17,15 @@ language normalised as language tags ("de-CH"), public, a version against
 overwriting changes. Content types (`internal/control/types.go`): key that
 never changes, name, description, schema (see
 [Schemas of content types](/subsystems/schema.md)); a type another one
-refers to cannot be deleted.
+refers to cannot be deleted. Entries (`internal/control/entries.go`): a slug
+unique per content type (made from the title), draft and published values
+kept apart (status draft, published, changed, archived, deleted), merging
+changes field by field and language by language, a version against
+overwriting, references checked against the site's entries and the
+field's content types, a reason with every change, a bin for 30 days
+(`runBinCleanup`). Changing a content type fits every entry's values to
+the new schema (`schema.Prune`) and needs a confirmation (code
+`affects_entries`) when values would be removed.
 
 # Parts
 

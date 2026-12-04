@@ -179,3 +179,42 @@ func FuzzParse(f *testing.F) {
 		}
 	})
 }
+
+func TestPruneReferencesTitle(t *testing.T) {
+	s := mustParse(t, blogPost)
+	c := Check{Languages: []string{"de", "en"}, Default: "de"}
+	vals, err := s.Values(decode(t, `{"title": {"de": "Hallo", "en": "Hello"}, "price": 5, "related": ["a1", "b2"],
+	  "sections": {"en": [{"type": "hero", "fields": {"heading": "Hi"}}]}}`), c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Title(vals, "en", "de"); got != "Hello" {
+		t.Fatalf("title %q", got)
+	}
+	if got := s.Title(vals, "fr", "de"); got != "Hallo" {
+		t.Fatalf("title fallback %q", got)
+	}
+	if got := s.Title(map[string]any{"title": map[string]any{"en": "Only English"}}, "de"); got != "Only English" {
+		t.Fatalf("title in another language %q", got)
+	}
+	refs := s.References(vals)
+	if len(refs) != 2 || refs[0].ID != "a1" || refs[0].Types[0] != "post" || refs[0].Where != `field "related"` {
+		t.Fatalf("refs %+v", refs)
+	}
+
+	// The schema changes: price becomes text with a choice, English goes.
+	changed := mustParse(t, `{"fields": [{"key": "title", "kind": "text", "translatable": true, "max_length": 3}, {"key": "price", "kind": "choice", "choices": [{"value": "low"}]}]}`)
+	kept, dropped := changed.Prune(vals, Check{Languages: []string{"de"}, Default: "de"})
+	got, _ := json.Marshal(kept)
+	if string(got) != `{}` {
+		t.Fatalf("kept %s", got)
+	}
+	want := `field "price"; field "related"; field "sections"; field "title" (de); field "title" (en)`
+	if strings.Join(dropped, "; ") != want {
+		t.Fatalf("dropped %q", dropped)
+	}
+	kept, dropped = s.Prune(vals, c)
+	if len(dropped) != 0 || len(kept) != len(vals) {
+		t.Fatalf("unchanged schema dropped %v", dropped)
+	}
+}

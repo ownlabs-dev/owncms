@@ -83,11 +83,22 @@ export function describeDetail({ action, detail }: Pick<Activity, 'action' | 'de
           if (change.startsWith('name ')) return `Renamed to ${change.slice(5)}`
           if (change === 'description') return 'New description'
           if (change === 'fields') return 'Fields changed'
+          if (/^values removed from \d+ entr/.test(change)) return capitalize(change.replace('values removed from', 'Values removed from'))
           return capitalize(change)
         })
         .join(' · ')
     case 'type.delete':
       return ''
+    case 'entry.create':
+    case 'entry.create-publish':
+    case 'entry.update':
+    case 'entry.publish':
+    case 'entry.unpublish':
+    case 'entry.archive':
+    case 'entry.unarchive':
+    case 'entry.delete':
+      // The reason the person or AI program gave.
+      return `“${detail}”`
     case 'user.create':
     case 'user.access':
       return describeAccess(detail)
@@ -135,6 +146,24 @@ export function describeActivity({ actor, action, target }: Entry): string {
       return about(target, (t) => `${who} changed the content type ${t}`, `${who} changed a content type`)
     case 'type.delete':
       return about(target, (t) => `${who} deleted the content type ${t}`, `${who} deleted a content type`)
+    case 'entry.create':
+      return about(target, (t) => `${who} wrote ${t}`, `${who} wrote an entry`)
+    case 'entry.create-publish':
+      return about(target, (t) => `${who} wrote and published ${t}`, `${who} wrote and published an entry`)
+    case 'entry.update':
+      return about(target, (t) => `${who} changed ${t}`, `${who} changed an entry`)
+    case 'entry.publish':
+      return about(target, (t) => `${who} published ${t}`, `${who} published an entry`)
+    case 'entry.unpublish':
+      return about(target, (t) => `${who} took ${t} offline`, `${who} took an entry offline`)
+    case 'entry.archive':
+      return about(target, (t) => `${who} archived ${t}`, `${who} archived an entry`)
+    case 'entry.unarchive':
+      return about(target, (t) => `${who} took ${t} out of the archive`, `${who} took an entry out of the archive`)
+    case 'entry.delete':
+      return about(target, (t) => `${who} moved ${t} to the bin`, `${who} moved an entry to the bin`)
+    case 'entry.restore':
+      return about(target, (t) => `${who} restored ${t} from the bin`, `${who} restored an entry from the bin`)
     default:
       return about(target, (t) => `${who} made a change to ${t}`, `${who} made a change`)
   }

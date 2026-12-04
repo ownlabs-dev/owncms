@@ -29,6 +29,7 @@ the URL from `-database` with up to 10 connections. Both migrate at start;
 | `activity` | the activity log, numbered by `seq` |
 | `sites` | key (unique), name, languages, default language, public; `version` against overwriting |
 | `content_types` | per site (unique `site_id`, `key`): name, description, the schema as JSON, `version`; goes with the site |
+| `entries` | per content type (unique `type_id`, `slug` among those not deleted): draft and published values as JSON, archived, who created and changed it, `deleted_at` for the bin (soft delete), `version`; goes with the type and the site |
 | `user_sites` | the sites of a user with `sites_only`; goes with the user and with the site |
 | `auth_*` | sesam's: users, sessions, accounts, verifications, attempt counters |
 
