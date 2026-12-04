@@ -26,6 +26,8 @@ password, never by a program with a token.
 | Tool | Does |
 |------|------|
 | `whoami` | shows who the program acts as, their role and whether the token only reads |
-| `list_activity` | shows what was changed, by whom and when (administrators) |
+| `list_activity` | shows what was changed, by whom and when (administrators of all sites) |
+| `list_sites`, `describe_site` | the sites the person works on, with their languages |
+| `create_site`, `update_site`, `delete_site` | add, change and delete sites, as the person may (deleting repeats the site's name) |
 
-Tools for sites, content types and entries follow with the next versions.
+Tools for content types and entries follow with the next versions.

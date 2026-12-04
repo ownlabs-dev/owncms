@@ -7,6 +7,7 @@ OwnCMS is a content management system built for AI programs first, in one Go pro
 ## Pages
 
 - [[Getting Started|Getting-Started]]: run OwnCMS and create the first administrator
+- [[Sites|Sites]]: sites, their languages, and people who work only on some sites
 - [[AI programs|AI-programs]]: connect an AI program with an access token
 - [[Reference|Reference]]: commands, flags, environment variables and the data directory
 - [[Development|Development]]: build, test, contribute

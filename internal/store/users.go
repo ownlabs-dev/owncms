@@ -26,12 +26,15 @@ type User struct {
 	Role       string
 	CreatedAt  time.Time
 	PasswordAt time.Time
+	// SitesOnly: the user works only on their sites (UserSites); false:
+	// on all of them.
+	SitesOnly bool
 }
 
 var errUserNotFound = notFoundf("user not found")
 
 func userOf(r userRow) User {
-	return User{ID: r.ID, Email: r.Email, AuthUserID: r.AuthUserID, Role: r.Role, CreatedAt: r.CreatedAt, PasswordAt: r.PasswordAt}
+	return User{ID: r.ID, Email: r.Email, AuthUserID: r.AuthUserID, Role: r.Role, CreatedAt: r.CreatedAt, PasswordAt: r.PasswordAt, SitesOnly: r.SitesOnly}
 }
 
 // NormalizeEmail is how addresses are stored and compared.
@@ -43,10 +46,11 @@ func (s *Store) CountUsers(ctx context.Context) (int, error) {
 	return int(n), err
 }
 
-// CreateUser stores a new user signing in as the sesam user authUserID.
-// With firstOnly it refuses when a user exists already, in the same
-// transaction (first-run setup).
-func (s *Store) CreateUser(ctx context.Context, email, authUserID, role string, firstOnly bool) (User, error) {
+// CreateUser stores a new user signing in as the sesam user authUserID,
+// working on all sites (sites nil) or only on the sites given. With
+// firstOnly it refuses when a user exists already, in the same transaction
+// (first-run setup).
+func (s *Store) CreateUser(ctx context.Context, email, authUserID, role string, sites []string, firstOnly bool) (User, error) {
 	if role != RoleAdmin && role != RoleEditor {
 		return User{}, invalidf("unknown role %q", role)
 	}
@@ -62,12 +66,15 @@ func (s *Store) CreateUser(ctx context.Context, email, authUserID, role string, 
 			}
 		}
 		now := s.now()
-		row := userRow{Email: NormalizeEmail(email), AuthUserID: authUserID, Role: role, CreatedAt: now, PasswordAt: now}
+		row := userRow{Email: NormalizeEmail(email), AuthUserID: authUserID, Role: role, CreatedAt: now, PasswordAt: now, SitesOnly: sites != nil}
 		if err := r.users.Create(ctx, &row); err != nil {
 			if errors.Is(err, ablage.ErrReference) {
 				return notFoundf("sign-in user not found")
 			}
 			return dup(err, conflictf("there is a user with the address %s already", row.Email))
+		}
+		if err := addUserSites(ctx, r, row.ID, sites); err != nil {
+			return err
 		}
 		out = userOf(row)
 		return nil

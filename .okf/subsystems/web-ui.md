@@ -25,7 +25,14 @@ Content Security Policy allows only OwnCMS's own scripts and styles.[^handler-go
 
 React, Vite and ui-sdk, taken over from OwnMail's web interface: shared API
 client and data loading, modules listed in a registry and loaded on demand,
-sign-in and setup screens, access tokens and the activity log. Its rules are
+sign-in and setup screens, access tokens and the activity log.
+
+The sidebar is a rail of tiles ("All sites", "Add site" for admins of
+all sites, one tile per site with its initials and a colour from its id)
+in front of a column with the selected tile's pages, like OwnMail's rail
+of domains; on a phone both sit in a drawer. Which tile and rows are
+current is decided in `src/app/sidebar/selection.ts`. Areas marked
+`allSitesOnly` (the activity log) are only shown to admins of all sites. Its rules are
 in `web/AGENTS.md`.[^web-agents]
 
 # Mark

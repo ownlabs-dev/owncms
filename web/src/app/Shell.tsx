@@ -1,6 +1,8 @@
 import { Drawer, DrawerBackdrop, DrawerContent, DrawerTitle, DrawerTrigger } from '@ui-sdk/react/drawer'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { modules } from '../modules/registry.ts'
+import { listSites, sitesKey } from '../modules/sites/index.ts'
+import { useQuery } from '../shared/query/index.ts'
 import { useCurrentPageTitle, useMediaQuery, usePageTitle } from '../shared/hooks/index.ts'
 import { hrefFor, useRoute } from '../shared/routing/index.ts'
 import { useSession } from '../shared/session/index.ts'
@@ -10,6 +12,7 @@ import { ChangePasswordDialog } from './ChangePasswordDialog.tsx'
 import { lazyPage } from './lazyPage.ts'
 import { moduleFor, modulesFor, navRows } from './modules.ts'
 import { ModulePage, PageFrame } from './ModulePage.tsx'
+import { ALL, currentRow, selectTile, siteRows } from './sidebar/selection.ts'
 import { Sidebar, type SidebarProps } from './sidebar/Sidebar.tsx'
 import './sidebar/sidebar.css'
 
@@ -47,6 +50,15 @@ function NotFound() {
   )
 }
 
+function sitesSummary(count: number, allSites: boolean): string {
+  const sites = count === 1 ? '1 site' : `${count} sites`
+  return allSites ? sites : `${sites} you work on`
+}
+
+function siteSummary(isPublic: boolean): string {
+  return isPublic ? 'Anyone may read what is published' : 'Read only with a key'
+}
+
 export function Shell() {
   const { user } = useSession()
   const shown = useMemo(() => modulesFor(modules, user), [user])
@@ -56,6 +68,8 @@ export function Shell() {
   const phone = useMediaQuery('(max-width: 760px)')
   const published = useCurrentPageTitle()
   const [menuOpen, setMenuOpen] = useState(false)
+  // Set when a rail tile was followed in the drawer: the address changes, but the drawer stays open.
+  const [keepMenu, setKeepMenu] = useState(false)
   const [changingPassword, setChangingPassword] = useState(false)
   const mainRef = useRef<HTMLElement>(null)
   const firstRender = useRef(true)
@@ -68,7 +82,8 @@ export function Shell() {
   const [shownRoute, setShownRoute] = useState(routeKey)
   if (shownRoute !== routeKey) {
     setShownRoute(routeKey)
-    setMenuOpen(false)
+    if (keepMenu) setKeepMenu(false)
+    else setMenuOpen(false)
   }
 
   useEffect(() => {
@@ -85,11 +100,25 @@ export function Shell() {
     return focusHeading(main)
   }, [routeKey])
 
+  // The rail's sites: the same list the sites' pages load, so a change shows in both at once.
+  const sitesQuery = useQuery({ queryKey: sitesKey, queryFn: listSites })
+  const sites = useMemo(() => sitesQuery.data ?? [], [sitesQuery.data])
+  const tile = selectTile(route, sites.map((site) => site.key))
+  const site = tile === ALL ? null : (sites.find((candidate) => candidate.key === tile) ?? null)
+  const columnRows = site ? siteRows(site.key, user.role === 'admin') : rows
   const sidebar: SidebarProps = {
     homeHref,
-    rows,
-    currentRow: rows.find((row) => row.isCurrent(route))?.key ?? null,
+    tile,
+    sites,
+    column: {
+      title: site ? site.name : 'All sites',
+      summary: site ? siteSummary(site.public) : sitesSummary(sites.length, user.all_sites),
+      rows: columnRows,
+      currentRow: currentRow(columnRows, route),
+    },
     onChangePassword: () => setChangingPassword(true),
+    // In the drawer, following a tile shows its column: the drawer stays open.
+    onTile: () => setKeepMenu(true),
   }
 
   const content =

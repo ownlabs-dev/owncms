@@ -15,6 +15,7 @@ import (
 type whoamiOutput struct {
 	Email    string `json:"email" jsonschema:"the person whose access token is used"`
 	Role     string `json:"role" jsonschema:"admin (manages everything) or editor (writes and publishes entries and media)"`
+	AllSites bool   `json:"all_sites" jsonschema:"whether the person works on every site (false: only on the sites list_sites shows)"`
 	ReadOnly bool   `json:"read_only" jsonschema:"whether the access token may only read"`
 	Version  string `json:"version" jsonschema:"the version of OwnCMS"`
 }
@@ -46,13 +47,13 @@ func addServerTools(s *sdk.Server, svc *control.Service) {
 		if err != nil {
 			return whoamiOutput{}, err
 		}
-		return whoamiOutput{Email: me.Email, Role: me.Role, ReadOnly: c.actor.ReadOnly, Version: svc.Version()}, nil
+		return whoamiOutput{Email: me.Email, Role: me.Role, AllSites: me.AllSites, ReadOnly: c.actor.ReadOnly, Version: svc.Version()}, nil
 	})
 
 	add(s, &sdk.Tool{
 		Name:        "list_activity",
 		Title:       "Show the activity log",
-		Description: "Show what was changed, by whom and when, newest first. Only for administrators.",
+		Description: "Show what was changed, by whom and when, newest first. Only for administrators of all sites.",
 		Annotations: annotations("Show the activity log", true, false, true),
 	}, func(ctx context.Context, c call, in activityInput) (activityOutput, error) {
 		list, err := svc.Activities(ctx, c.actor, in.Limit)

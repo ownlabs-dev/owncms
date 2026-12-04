@@ -99,6 +99,25 @@ func TestHTTP(t *testing.T) {
 			t.Fatalf("mcp whoami: %d %s", code, body)
 		}
 
+		// Sites through MCP and the API.
+		create := `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"create_site","arguments":{"name":"Company blog","languages":["de","en"]}}}`
+		if code, body := do(http.DefaultClient, "POST", "/api/mcp", create, mcpHeaders); code != 200 || !strings.Contains(body, `"key":"company-blog"`) || strings.Contains(body, `"isError":true`) {
+			t.Fatalf("mcp create_site: %d %s", code, body)
+		}
+		del := `{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"delete_site","arguments":{"site":"company-blog","confirm":"wrong"}}}`
+		if code, body := do(http.DefaultClient, "POST", "/api/mcp", del, mcpHeaders); code != 200 || !strings.Contains(body, `"isError":true`) || !strings.Contains(body, "repeat its name") {
+			t.Fatalf("mcp delete_site without confirmation: %d %s", code, body)
+		}
+		if code, body := do(browser, "GET", "/api/sites/company-blog", "", nil); code != 200 || !strings.Contains(body, `"languages":["de","en"]`) {
+			t.Fatalf("site over the API: %d %s", code, body)
+		}
+		if code, body := do(browser, "PATCH", "/api/sites/company-blog", `{"version":99,"name":"x"}`, csrf); code != 409 {
+			t.Fatalf("stale site change: %d %s", code, body)
+		}
+		if code, _ := do(browser, "DELETE", "/api/sites/company-blog", `{"confirm":"Company blog"}`, csrf); code != 204 {
+			t.Fatalf("delete site: %d", code)
+		}
+
 		if code, _ := do(browser, "DELETE", "/api/session", "", csrf); code != 204 {
 			t.Fatalf("sign out: %d", code)
 		}

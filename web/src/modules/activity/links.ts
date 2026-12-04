@@ -8,6 +8,10 @@ export function activityLink({ action, target }: Pick<Activity, 'action' | 'targ
   switch (action) {
     case 'token.create':
       return hrefFor('tokens')
+    // The entry names the site by its name, which may have changed since: the list shows where it is now.
+    case 'site.create':
+    case 'site.update':
+      return hrefFor('sites')
     default:
       return null
   }

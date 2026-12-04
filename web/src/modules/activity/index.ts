@@ -8,6 +8,6 @@ export const activityModule: PanelModule = {
   label: AREA.activity,
   basePath: '/activity',
   icon: ActivityIcon,
-  adminOnly: true,
+  allSitesOnly: true,
   page: () => import('./ActivityPage.tsx').then((page) => page.ActivityPage),
 }

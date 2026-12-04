@@ -32,7 +32,7 @@ export function StartPage() {
       </Section>
       <Section title="Coming next">
         <ul className="start-list">
-          <li>Sites, each with its own languages and editors.</li>
+          <li>People who work on all sites or only on some, as administrators or editors.</li>
           <li>Kinds of content you describe yourself, such as pages, articles or products, with the fields they need.</li>
           <li>Drafts, publishing and every earlier version, to compare and bring back.</li>
           <li>Images and files, search, and notices to your website when something is published.</li>

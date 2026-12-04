@@ -88,7 +88,8 @@ type Activity struct {
 
 // Activities returns the newest entries of the activity log first.
 func (s *Service) Activities(ctx context.Context, a Actor, limit int) ([]Activity, error) {
-	if err := needAdminRead(a); err != nil {
+	// The log names every site, so only admins of all sites read it.
+	if err := needInstanceRead(a); err != nil {
 		return nil, err
 	}
 	if limit <= 0 || limit > 500 {

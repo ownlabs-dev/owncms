@@ -1,0 +1,106 @@
+/* A switch with its label and explanation next to it. */
+.switch-field[data-slot='field'] {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.switch-field > [data-slot='switch'] {
+  flex: none;
+  margin-top: 0.125rem;
+}
+
+.languages {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.languages-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  list-style: none;
+}
+
+.languages-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.languages-row + .languages-row {
+  border-top: 1px solid var(--ui-border);
+}
+
+.languages-name {
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.site-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.site-name-cell a {
+  color: inherit;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.site-name-cell a:hover {
+  text-decoration: underline;
+}
+
+/* The site's tile colour, as in the sidebar's rail. */
+.site-face {
+  --tile-hue: 70;
+
+  display: inline-grid;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5rem;
+  background: oklch(0.84 0.09 var(--tile-hue));
+  color: oklch(0.27 0.06 var(--tile-hue));
+  font-size: 0.8125rem;
+  font-weight: 700;
+  place-items: center;
+}
+
+.site-face[data-hue='1'] {
+  --tile-hue: 25;
+}
+.site-face[data-hue='2'] {
+  --tile-hue: 305;
+}
+.site-face[data-hue='3'] {
+  --tile-hue: 160;
+}
+.site-face[data-hue='4'] {
+  --tile-hue: 235;
+}
+.site-face[data-hue='5'] {
+  --tile-hue: 120;
+}
+
+.site-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.site-languages-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}

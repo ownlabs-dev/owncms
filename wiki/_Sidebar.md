@@ -5,6 +5,7 @@
 **Using it**
 
 - [[Getting Started|Getting-Started]]
+- [[Sites|Sites]]
 - [[AI programs|AI-programs]]
 
 **Running it**

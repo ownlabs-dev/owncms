@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-04
+* **Update**: sites (#2) — tables `sites` and `user_sites`, `users.sites_only`; the actor works on all sites or some, others answer "not found"; `needInstanceAdmin`/`needInstanceRead` for what concerns the whole instance (adding and deleting sites, the activity log); API `/api/sites`, the wiki page Sites, MCP tools `list_sites`, `describe_site`, `create_site`, `update_site`, `delete_site` — [Actor and permission checks](/concepts/actor-and-permissions.md), [Store](/subsystems/store-ablage.md), [Endpoint for AI programs](/subsystems/mcp.md), [Content model](/concepts/content-model.md), [Roadmap](/roadmap.md).
 * **Update**: the user documentation moved from `docs/` to `wiki/`, copied to the GitHub wiki by the `wiki` workflow, as in the organisation's libraries; new pages Home, Getting Started and Development; the web interface links to the wiki — [Documentation](/conventions/documentation.md).
 * **Update**: the steps of the roadmap link to their issues (#2 to #16), the plans after version 1 to #18 to #20; milestones v1.0.0 and v2.0.0 — [Roadmap of version 1](/roadmap.md).
 * **Update**: OwnCMS's own mark (a page with two blocks of content in OwnMail's outer shape) in the web interface, the favicons and the README — [Web interface](/subsystems/web-ui.md).
