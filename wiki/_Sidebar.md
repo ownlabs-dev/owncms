@@ -7,6 +7,7 @@
 - [[Getting Started|Getting-Started]]
 - [[Sites|Sites]]
 - [[People|People]]
+- [[Two-factor sign-in|Two-Factor]]
 - [[AI programs|AI-programs]]
 
 **Running it**

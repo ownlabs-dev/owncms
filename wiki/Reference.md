@@ -6,7 +6,7 @@
 |---------|------|
 | `owncms serve [flags]` | runs OwnCMS |
 | `owncms version` | prints the version |
-| `owncms admin reset-password [-data DIR] [-database URL] <email>` | sets a new password for a person, prints it once and ends all their sessions |
+| `owncms admin reset-password [-data DIR] [-database URL] <email>` | sets a new password for a person, prints it once, turns their two-factor sign-in off and ends all their sessions |
 
 Every flag can also be set in the environment as `OWNCMS_<NAME>`, with `-`
 as `_` (`-trusted-proxies` is `OWNCMS_TRUSTED_PROXIES`). A flag on the
