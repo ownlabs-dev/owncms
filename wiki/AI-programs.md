@@ -39,6 +39,9 @@ password, never by a program with a token.
 | `delete_entry`, `restore_entry` | the bin, for 30 days |
 | `list_revisions`, `diff_revisions`, `revert_entry` | an entry's history: every change with who, when and why; what changed between two revisions; going back to one (as a new revision) |
 
+| `list_media`, `get_medium` | a site's images and files |
+| `upload_medium` | add an image or file, fetched from a public address (`url`) or sent along (`data`, base64, up to 2 MB); give images an alternative text |
+| `update_medium`, `delete_medium` | change the name or alternative texts; delete one no entry uses (see [[Media|Media]]) |
 | `list_content_keys`, `create_content_key`, `delete_content_key` | keys websites read a site's content with (administrators; see [[Reading content|Reading-Content]]) |
 
 `describe_site` lists a site's content types too. Every change of an entry needs a **reason** in one sentence, which the activity log shows.
