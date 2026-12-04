@@ -42,6 +42,22 @@ export function describeDetail({ action, detail }: Pick<Activity, 'action' | 'de
         .replace(', ', ' · ')
         .replace(/expires after (\d+) days/, 'Stops working after $1 days')
         .replace('never expires', 'Never expires')
+    case 'site.create':
+      return detail.replace(/^key ([^,]+), languages /, 'Short name $1 · ')
+    case 'site.update':
+      return detail
+        .split('; ')
+        .map((change) => {
+          if (change.startsWith('name ')) return `Renamed to ${change.slice(5)}`
+          if (change.startsWith('key ')) return `Short name now ${change.slice(4)}`
+          if (change.startsWith('languages ')) return capitalize(change.replace(' (default ', ', written first in ').replace(/\)$/, ''))
+          if (change === 'published content public') return 'Anyone may read what is published'
+          if (change === 'published content only with a read key') return 'Published content only with a key'
+          return capitalize(change)
+        })
+        .join(' · ')
+    case 'site.delete':
+      return ''
     default:
       return detail
   }
@@ -60,6 +76,12 @@ export function describeActivity({ actor, action, target }: Entry): string {
       return `${who} changed their password`
     case 'user.password-reset':
       return about(target, (t) => `A new password was set for ${t}`, 'A new password was set')
+    case 'site.create':
+      return about(target, (t) => `${who} added the site ${t}`, `${who} added a site`)
+    case 'site.update':
+      return about(target, (t) => `${who} changed the site ${t}`, `${who} changed a site`)
+    case 'site.delete':
+      return about(target, (t) => `${who} deleted the site ${t}`, `${who} deleted a site`)
     default:
       return about(target, (t) => `${who} made a change to ${t}`, `${who} made a change`)
   }

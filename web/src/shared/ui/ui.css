@@ -547,3 +547,37 @@ a[data-slot='menu-item'] {
   color: var(--ui-muted-foreground);
   font-size: 0.8125rem;
 }
+
+/* Changing one value where it is shown (InlineText). */
+.inline-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.inline-text-value {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.inline-text-label {
+  color: var(--ui-muted-foreground);
+  font-size: 0.8125rem;
+}
+
+.inline-edit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.inline-edit-row [data-slot='input'] {
+  flex: 1 1 14rem;
+  min-width: 0;
+}

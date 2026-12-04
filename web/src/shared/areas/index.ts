@@ -2,10 +2,12 @@
 // called the same everywhere (rules in web/AGENTS.md).
 export const AREA = {
   activity: 'Activity',
+  sites: 'Sites',
   tokens: 'Access tokens',
 } as const
 
 // What the header buttons of the lists say. "Add …" creates something.
 export const ADD = {
+  site: 'Add site',
   token: 'Add access token',
 } as const

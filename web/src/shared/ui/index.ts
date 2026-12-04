@@ -32,6 +32,7 @@ export {
   UploadIcon,
 } from './Icons.tsx'
 export { FormDialog } from './FormDialog.tsx'
+export { InlineText, InlineTextForm } from './InlineText.tsx'
 export { LoadingState } from './LoadingState.tsx'
 export { PasswordField } from './PasswordField.tsx'
 export { PageHeader } from './PageHeader.tsx'

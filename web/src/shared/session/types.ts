@@ -1,10 +1,13 @@
 // A person signed in to the administration. Admins manage everything; editors write and publish entries
-// and media.
+// and media. Adding and deleting sites, people and the activity log stay with admins of all sites.
 export type User = {
   id: string
   email: string
   role: 'admin' | 'editor'
   created_at: string
+  // Works on every site, or only on the sites with these ids.
+  all_sites: boolean
+  sites: string[]
 }
 
 export type SessionInfo = {

@@ -53,3 +53,28 @@ describe('nextLimit', () => {
     expect(nextLimit(200)).toBeNull()
   })
 })
+
+describe('sites', () => {
+  it('describes adding, changing and deleting a site', () => {
+    expect(describeActivity({ actor: 'ada@example.com', action: 'site.create', target: 'Blog' })).toBe(
+      'ada@example.com added the site Blog',
+    )
+    expect(describeActivity({ actor: 'ada@example.com via token Claude', action: 'site.update', target: 'Blog' })).toBe(
+      'ada@example.com through Claude changed the site Blog',
+    )
+    expect(describeActivity({ actor: 'ada@example.com', action: 'site.delete', target: 'Blog' })).toBe(
+      'ada@example.com deleted the site Blog',
+    )
+  })
+
+  it('says what changed in words', () => {
+    expect(describeDetail({ action: 'site.create', detail: 'key blog, languages de, en' })).toBe('Short name blog · de, en')
+    expect(
+      describeDetail({
+        action: 'site.update',
+        detail: 'name Our blog; key our-blog; languages de, en (default en); published content only with a read key',
+      }),
+    ).toBe('Renamed to Our blog · Short name now our-blog · Languages de, en, written first in en · Published content only with a key')
+    expect(describeDetail({ action: 'site.delete', detail: 'key blog' })).toBe('')
+  })
+})
