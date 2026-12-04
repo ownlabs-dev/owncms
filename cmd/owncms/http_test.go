@@ -26,7 +26,7 @@ func TestHTTP(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		srv := httptest.NewServer(handler(&api.Server{Control: svc}, svc, webui.Handler(nil)))
+		srv := httptest.NewServer(handler(&api.Server{Control: svc}, svc, webui.Handler(nil), ""))
 		defer srv.Close()
 		jar, _ := cookiejar.New(nil)
 		browser := &http.Client{Jar: jar}
@@ -110,6 +110,13 @@ func TestHTTP(t *testing.T) {
 		}
 		if code, body := do(browser, "GET", "/api/sites/company-blog", "", nil); code != 200 || !strings.Contains(body, `"languages":["de","en"]`) {
 			t.Fatalf("site over the API: %d %s", code, body)
+		}
+		// Its content is public: the read API answers without a key.
+		if code, body := do(http.DefaultClient, "GET", "/content/company-blog/llms.txt", "", nil); code != 200 || !strings.HasPrefix(body, "# Company blog") {
+			t.Fatalf("llms.txt: %d %s", code, body)
+		}
+		if code, body := do(browser, "POST", "/api/sites/company-blog/keys", `{"name":"Website","kind":"preview"}`, csrf); code != 201 || !strings.Contains(body, `"key":"ocmp_`) {
+			t.Fatalf("preview key: %d %s", code, body)
 		}
 		if code, body := do(browser, "PATCH", "/api/sites/company-blog", `{"version":99,"name":"x"}`, csrf); code != 409 {
 			t.Fatalf("stale site change: %d %s", code, body)
@@ -209,4 +216,17 @@ func TestHTTP(t *testing.T) {
 			t.Fatalf("session after sign out: %d %s", code, body)
 		}
 	})
+}
+
+func TestParsePublicURL(t *testing.T) {
+	for in, want := range map[string]string{"": "", "https://cms.example.com/": "https://cms.example.com", "http://localhost:8080": "http://localhost:8080"} {
+		if got, err := parsePublicURL(in); err != nil || got != want {
+			t.Errorf("%q: %q %v", in, got, err)
+		}
+	}
+	for _, in := range []string{"cms.example.com", "ftp://x", "https://x/?a=b", "https://user@x"} {
+		if _, err := parsePublicURL(in); err == nil {
+			t.Errorf("%q accepted", in)
+		}
+	}
 }
