@@ -162,6 +162,25 @@ func TestHTTP(t *testing.T) {
 			t.Fatalf("unpublish over the API: %d %s", code, body)
 		}
 
+		// Tools per content type: listed with the type's fields as input.
+		list := `{"jsonrpc":"2.0","id":20,"method":"tools/list","params":{}}`
+		code, body = do(http.DefaultClient, "POST", "/api/mcp", list, mcpHeaders)
+		if code != 200 || !strings.Contains(body, `"name":"create_company-blog_post"`) || !strings.Contains(body, `"name":"update_company-blog_post"`) || !strings.Contains(body, `"const":"hero"`) {
+			t.Fatalf("tools/list with tools per type: %d %s", code, body)
+		}
+		typed := `{"jsonrpc":"2.0","id":21,"method":"tools/call","params":{"name":"create_company-blog_post","arguments":{"values":{"title":{"de":"Zweiter","en":"Second"}},"reason":"a second post"}}}`
+		if code, body := do(http.DefaultClient, "POST", "/api/mcp", typed, mcpHeaders); code != 200 || strings.Contains(body, `"isError":true`) || !strings.Contains(body, `"slug":"zweiter"`) {
+			t.Fatalf("typed create: %d %s", code, body)
+		}
+		typedUpd := `{"jsonrpc":"2.0","id":22,"method":"tools/call","params":{"name":"update_company-blog_post","arguments":{"entry":"zweiter","values":{"title":{"en":"Second post"}},"reason":"better title"}}}`
+		if code, body := do(http.DefaultClient, "POST", "/api/mcp", typedUpd, mcpHeaders); code != 200 || strings.Contains(body, `"isError":true`) || !strings.Contains(body, `"en":"Second post"`) || !strings.Contains(body, `"de":"Zweiter"`) {
+			t.Fatalf("typed update by short name: %d %s", code, body)
+		}
+		typedBad := `{"jsonrpc":"2.0","id":23,"method":"tools/call","params":{"name":"create_company-blog_post","arguments":{"values":{"nope":1},"reason":"x"}}}`
+		if code, body := do(http.DefaultClient, "POST", "/api/mcp", typedBad, mcpHeaders); code != 200 || !strings.Contains(body, `"isError":true`) || !strings.Contains(body, `no field \"nope\"`) {
+			t.Fatalf("typed create with a wrong field: %d %s", code, body)
+		}
+
 		// Revisions through MCP and the API.
 		hist := `{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"list_revisions","arguments":{"site":"company-blog","entry":"post/hallo-welt"}}}`
 		if code, body := do(http.DefaultClient, "POST", "/api/mcp", hist, mcpHeaders); code != 200 || strings.Contains(body, `"isError":true`) || !strings.Contains(body, `"total":4`) || !strings.Contains(body, `"reason":"first post"`) {
