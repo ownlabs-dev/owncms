@@ -158,7 +158,7 @@ function Editor({ site, type, types, entry }: { site: Site; type: ContentType; t
     }
   }
 
-  const ctx = { site: site.key, types, schema: type.schema, disabled: busy || deleted }
+  const ctx = { site: site.key, language: site.default_language, types, schema: type.schema, disabled: busy || deleted }
   const missing = missingForPublishing(type.schema, values, site.default_language)
   const empty = emptyLanguages(type.schema, values, languages)
   const translatable = type.schema.fields.some((field) => field.translatable)

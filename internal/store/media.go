@@ -29,8 +29,8 @@ type Medium struct {
 }
 
 var (
-	errMediumNotFound = notFoundf("medium not found")
-	errMediumChanged  = conflictf("someone else changed the medium in the meantime; load it again and repeat the change")
+	errMediumNotFound = notFoundf("image or file not found")
+	errMediumChanged  = conflictf("someone else changed the image or file in the meantime; load it again and repeat the change")
 )
 
 func mediumOf(r mediumRow) Medium {

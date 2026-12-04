@@ -12,6 +12,7 @@ export {
   DatabaseIcon,
   ExternalIcon,
   GlobeIcon,
+  ImageIcon,
   KeyIcon,
   ListIcon,
   MailIcon,

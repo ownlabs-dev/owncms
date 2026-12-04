@@ -54,6 +54,17 @@ describe('request', () => {
     }
   })
 
+  it('sends forms with files as they are, leaving their type to the browser', async () => {
+    const fetchMock = mockFetch(json({}, 201))
+    const form = new FormData()
+    form.append('file', new Blob(['x']), 'a.txt')
+    await request('/sites/a/media', { method: 'POST', formData: form })
+    const init = initOf(fetchMock)
+    expect(init.body).toBe(form)
+    expect(init.headers as Record<string, string>).not.toHaveProperty('Content-Type')
+    expect((init.headers as Record<string, string>)['X-Owncms-Request']).toBe('1')
+  })
+
   it('marks file uploads too', async () => {
     const fetchMock = mockFetch(json({}, 201))
     await request('/sites/a/deployments', { method: 'POST', rawBody: new Blob(['x']) })

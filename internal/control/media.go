@@ -91,7 +91,7 @@ type MediumChange struct {
 	Alt     map[string]string
 }
 
-var errMediumNotFound = errorf(NotFound, "medium not found")
+var errMediumNotFound = errorf(NotFound, "image or file not found")
 
 func mediumView(site store.Site, m store.Medium) Medium {
 	alt := map[string]string{}
@@ -342,7 +342,7 @@ func (s *Service) DeleteMedium(ctx context.Context, a Actor, siteRef, id string)
 			more = fmt.Sprintf(" and %d more", len(users)-5)
 			users = users[:5]
 		}
-		return errorf(Conflict, "the medium is used by %s%s; take it out of them first (also of entries in the bin)", strings.Join(users, ", "), more)
+		return errorf(Conflict, "this image or file is used by %s%s; take it out of them first (also of entries in the bin)", strings.Join(users, ", "), more)
 	}
 	if err := s.store.DeleteMedium(ctx, site.ID, m.ID); err != nil {
 		return storeError(err)

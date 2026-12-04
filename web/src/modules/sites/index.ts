@@ -1,5 +1,6 @@
 import './sites.css'
 import './content/content.css'
+import './media/media.css'
 import { GlobeIcon } from '../../shared/ui/index.ts'
 import { AREA } from '../../shared/areas/index.ts'
 import type { PanelModule } from '../types.ts'
