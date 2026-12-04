@@ -181,7 +181,7 @@ func TestHTTP(t *testing.T) {
 			t.Fatalf("typed create with a wrong field: %d %s", code, body)
 		}
 
-				// Revisions through MCP and the API.
+		// Revisions through MCP and the API.
 		hist := `{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"list_revisions","arguments":{"site":"company-blog","entry":"post/hallo-welt"}}}`
 		if code, body := do(http.DefaultClient, "POST", "/api/mcp", hist, mcpHeaders); code != 200 || strings.Contains(body, `"isError":true`) || !strings.Contains(body, `"total":4`) || !strings.Contains(body, `"reason":"first post"`) {
 			t.Fatalf("mcp list_revisions: %d %s", code, body)
