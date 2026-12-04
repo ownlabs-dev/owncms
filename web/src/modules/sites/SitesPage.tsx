@@ -1,13 +1,51 @@
+import { errorMessage } from '../../shared/api/index.ts'
+import { ErrorState, LoadingState } from '../../shared/ui/index.ts'
 import type { ModuleProps } from '../types.ts'
-import { SiteOverview } from './SiteOverview.tsx'
+import { EntriesPage } from './content/EntriesPage.tsx'
+import { EntryEditor } from './content/EntryEditor.tsx'
+import { HistoryPage } from './content/HistoryPage.tsx'
+import { TypeEditor } from './content/TypeEditor.tsx'
+import { TypesPage } from './content/TypesPage.tsx'
+import { SiteNotFound, SiteOverview } from './SiteOverview.tsx'
 import { SiteSettings } from './SiteSettings.tsx'
 import { SitesList } from './SitesList.tsx'
+import { useSite } from './useSite.ts'
 
-// #/sites lists the sites, #/sites/<key> is a site's overview, #/sites/<key>/settings its settings.
+// The pages of a site's content, below #/sites/<key>:
+//
+//   types                     the content types (administrators)
+//   types/new, types/<type>   adding and changing a content type
+//   content/<type>            the entries of a content type
+//   content/<type>/new        writing an entry
+//   content/<type>/<id>       changing an entry; …/history its versions
+function ContentPage({ siteKey, segments }: { siteKey: string; segments: string[] }) {
+  const { sites, site } = useSite(siteKey)
+  if (sites.status === 'pending') return <LoadingState label="Loading the site…" />
+  if (sites.status === 'error') {
+    return <ErrorState title="Couldn't load the site" message={errorMessage(sites.error)} onRetry={() => sites.refetch()} />
+  }
+  if (!site) return <SiteNotFound />
+  const [area, type, id, more, ...rest] = segments
+  if (rest.length > 0) return <SiteOverview siteKey={siteKey} missingPage />
+  if (area === 'types') {
+    if (!type && !id) return <TypesPage site={site} />
+    if (type && !id) return <TypeEditor site={site} typeKey={type === 'new' ? null : type} />
+  }
+  if (area === 'content' && type) {
+    if (!id) return <EntriesPage site={site} typeKey={type} />
+    if (!more) return <EntryEditor site={site} typeKey={type} entryId={id === 'new' ? null : id} />
+    if (more === 'history' && id !== 'new') return <HistoryPage site={site} typeKey={type} entryId={id} />
+  }
+  return <SiteOverview siteKey={siteKey} missingPage />
+}
+
+// #/sites lists the sites, #/sites/<key> is a site's overview, #/sites/<key>/settings its settings, and the
+// content pages below it.
 export function SitesPage({ segments }: ModuleProps) {
   const [key, page, ...rest] = segments
   if (!key) return <SitesList />
   if (!page && rest.length === 0) return <SiteOverview siteKey={key} />
   if (page === 'settings' && rest.length === 0) return <SiteSettings siteKey={key} />
+  if (page === 'types' || page === 'content') return <ContentPage siteKey={key} segments={[page, ...rest]} />
   return <SiteOverview siteKey={key} missingPage />
 }

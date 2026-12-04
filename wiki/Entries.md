@@ -2,6 +2,12 @@
 
 An entry is one piece of content of a [[content type|Content-Types]]: a page, a post, a product. It holds a value per field, and one per language for translatable fields.
 
+## In the administration
+
+Choose a content type in the site's column to see its entries: the current ones, the published ones, the archive and the bin. **Write a new entry** opens a form made from the type's fields. For fields that differ by language, switch the language at the top; languages that still miss a required value are marked. Formatted text has a preview. Links to other entries are chosen from a list, blocks are added, moved and removed as cards. **Save draft** keeps your changes for later, **Save and publish** makes them what visitors read; a short "why" is shown in the history. Problems found when saving are shown at the field they belong to.
+
+Each entry has a **History**: every version with who made it (a person, or a person through an AI program), when and why; any two versions compared, texts line by line; and **Go back to this version**.
+
 ## Draft and published
 
 Every entry has a **draft** and, once published, a **published version**. Changes go into the draft; visitors keep reading the published version until the entry is published again. An entry is:
@@ -39,7 +45,7 @@ A site keeps all revisions unless its settings say to keep only the newest ones 
 
 ## The bin
 
-Deleting moves an entry to the bin. From there it can be restored as it was for 30 days, unless another entry took its short name meanwhile. After that it is removed for good.
+Deleting moves an entry to the bin; while it is there visitors cannot read it, and restoring brings it back as it was, published or not. From there it can be restored as it was for 30 days, unless another entry took its short name meanwhile. After that it is removed for good.
 
 ## When a content type changes
 

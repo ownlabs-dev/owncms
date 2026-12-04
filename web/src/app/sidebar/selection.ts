@@ -1,7 +1,7 @@
 import type { NavRow } from '../../modules/types.ts'
-import { siteHref, siteKeyFromSegments } from '../../modules/sites/index.ts'
+import { siteHref, siteKeyFromSegments, type ContentType } from '../../modules/sites/index.ts'
 import type { Route } from '../../shared/routing/index.ts'
-import { OverviewIcon, SettingsIcon } from '../../shared/ui/index.ts'
+import { ListIcon, OverviewIcon, SettingsIcon, StackIcon } from '../../shared/ui/index.ts'
 
 // The rail's first tile: all sites, with the start page and the areas. Every other tile is a site.
 export const ALL = 'all'
@@ -13,17 +13,37 @@ export function selectTile(route: Route, siteKeys: string[]): string {
   return key && siteKeys.includes(key) ? key : ALL
 }
 
-// The column of a site: its overview, and its settings for administrators.
-export function siteRows(key: string, admin: boolean): NavRow[] {
+// The column of a site: its overview, a row per content type (its entries), and for administrators the
+// fields and types and the settings.
+export function siteRows(key: string, admin: boolean, types: Pick<ContentType, 'key' | 'name'>[] = []): NavRow[] {
+  const inSite = (route: Route) => siteKeyFromSegments(route.segments) === key
   const rows: NavRow[] = [
     {
       key: `site:${key}:overview`,
       label: 'Overview',
       href: siteHref(key),
       icon: OverviewIcon,
-      isCurrent: (route) => siteKeyFromSegments(route.segments) === key && route.segments.length === 2,
+      isCurrent: (route) => inSite(route) && route.segments.length === 2,
     },
   ]
+  for (const type of types) {
+    rows.push({
+      key: `site:${key}:content:${type.key}`,
+      label: type.name,
+      href: siteHref(key, 'content', type.key),
+      icon: ListIcon,
+      isCurrent: (route) => inSite(route) && route.segments[2] === 'content' && route.segments[3] === type.key,
+    })
+  }
+  if (admin) {
+    rows.push({
+      key: `site:${key}:types`,
+      label: 'Fields and types',
+      href: siteHref(key, 'types'),
+      icon: StackIcon,
+      isCurrent: (route) => inSite(route) && route.segments[2] === 'types',
+    })
+  }
   if (admin) {
     rows.push({
       key: `site:${key}:settings`,
