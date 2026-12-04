@@ -24,6 +24,18 @@ the handler and turns a `control.Error` into a tool error with its message;
 internal errors are logged and reported as "Something went wrong on the
 server."
 
+# A server per request
+
+`Handler` builds an MCP server for every request (stateless anyway): the
+fixed tools, and for a caller who may write, the tools per content type of
+every site they see (`typed.go`): `create_<site>_<type>` and
+`update_<site>_<type>` with the type's JSON Schema as input. The names are
+unambiguous because site keys have no `_` and type keys no `-`; names
+over 64 characters are left out. A changed type is in the tools at the
+next request; there is no list-changed notice, since there are no
+sessions. Building a server with four types costs about 9 ms (measured in
+`typed_test.go`).
+
 # Tools
 
 | Tool | Does |
@@ -38,7 +50,7 @@ server."
 | `list_revisions`, `diff_revisions`, `revert_entry` | an entry's history; reverting needs a writer and a `reason` |
 | `create_content_type`, `update_content_type`, `delete_content_type` | admins who see the site; the schema goes in as an object, `update` replaces it whole |
 
-The tools generated per content type, with typed values, come with step 4 of the [roadmap](/roadmap.md).[^server-go]
+The read API for sites comes with step 4 of the [roadmap](/roadmap.md).[^server-go]
 
 [^handler-go]: internal/mcp/handler.go
 [^server-go]: internal/mcp/server.go

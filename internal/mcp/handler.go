@@ -26,7 +26,8 @@ const maxRequestBytes = 4 << 20
 
 const instructions = "OwnCMS is a content management system built for AI programs. These tools act with " +
 	"the rights of the person whose access token is used, and every change is recorded with that token's name. " +
-	"Content belongs to sites: start with whoami to see who you act as and list_sites to see where you may work."
+	"Content belongs to sites: start with whoami to see who you act as and list_sites to see where you may work. " +
+	"Every content type has its own tools, create_<site>_<type> and update_<site>_<type>, whose input says exactly which fields it has."
 
 // call is what the authentication step hands to a tool.
 type call struct {
@@ -44,17 +45,21 @@ func callFrom(ctx context.Context) (call, bool) {
 // (Authorization: Bearer ocm_...), never the session cookie, so a browser
 // that is signed in to the administration cannot be made to use it.
 func Handler(svc *control.Service) http.Handler {
-	srv := sdk.NewServer(&sdk.Implementation{Name: "owncms", Title: "OwnCMS", Version: svc.Version()},
-		&sdk.ServerOptions{Instructions: instructions})
-	addServerTools(srv, svc)
-	addSiteTools(srv, svc)
-	addTypeTools(srv, svc)
-	addEntryTools(srv, svc)
-	addRevisionTools(srv, svc)
+	// A server for each request: the tools per content type depend on the
+	// caller and on the content types as they are now (typed.go).
+	getServer := func(r *http.Request) *sdk.Server {
+		srv := sdk.NewServer(&sdk.Implementation{Name: "owncms", Title: "OwnCMS", Version: svc.Version()},
+			&sdk.ServerOptions{Instructions: instructions})
+		addFixedTools(srv, svc)
+		if c, ok := callFrom(r.Context()); ok {
+			addTypedTools(r.Context(), srv, svc, c)
+		}
+		return srv
+	}
 	// Stateless: every request carries its own token, so there is no
 	// session to remember or to take over.
 	sdkHandler := sdk.NewStreamableHTTPHandler(
-		func(*http.Request) *sdk.Server { return srv },
+		getServer,
 		&sdk.StreamableHTTPOptions{Stateless: true, JSONResponse: true, MaxRequestBodyBytes: maxRequestBytes,
 			// The protection against DNS rebinding refuses requests that
 			// reach a loopback listener with another Host, which is every
@@ -66,6 +71,15 @@ func Handler(svc *control.Service) http.Handler {
 	// Cross-origin protection refuses browsers' cross-site requests
 	// (programs that are not browsers send no Origin).
 	return http.NewCrossOriginProtection().Handler(headers(authenticate(svc, sdkHandler)))
+}
+
+// addFixedTools registers the tools every caller has.
+func addFixedTools(srv *sdk.Server, svc *control.Service) {
+	addServerTools(srv, svc)
+	addSiteTools(srv, svc)
+	addTypeTools(srv, svc)
+	addEntryTools(srv, svc)
+	addRevisionTools(srv, svc)
 }
 
 func headers(next http.Handler) http.Handler {

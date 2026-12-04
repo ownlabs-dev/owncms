@@ -39,4 +39,15 @@ password, never by a program with a token.
 | `delete_entry`, `restore_entry` | the bin, for 30 days |
 | `list_revisions`, `diff_revisions`, `revert_entry` | an entry's history: every change with who, when and why; what changed between two revisions; going back to one (as a new revision) |
 
-`describe_site` lists a site's content types too. Every change of an entry needs a **reason** in one sentence, which the activity log shows. Tools with typed values per content type follow ([roadmap](https://github.com/ownlabs-dev/owncms/blob/main/.okf/roadmap.md)).
+`describe_site` lists a site's content types too. Every change of an entry needs a **reason** in one sentence, which the activity log shows.
+
+## Tools per content type
+
+Every content type of a site the person may write to also has two tools of its own:
+
+| Tool | Does |
+|---|---|
+| `create_<site>_<type>` | write a new entry of the type, e.g. `create_firmenblog_post` |
+| `update_<site>_<type>` | change an entry of the type, named by its short name or id |
+
+Their input is exactly the content type's fields, with one value per language for translatable fields, the allowed choices and limits, so an AI program sees what it may write without looking it up first. They follow the content types as they are: a field added now is in the tools at the program's next request. Tokens that may only read get none of them. A tool name may have at most 64 characters; a content type whose tool names would be longer is written with `create_entry` and `update_entry` instead.
