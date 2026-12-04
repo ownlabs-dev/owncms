@@ -33,9 +33,11 @@ server."
 | `list_sites`, `describe_site` | the sites the person may work on, with their settings and version |
 | `create_site`, `delete_site` | admins of all sites; deleting repeats the name in `confirm` |
 | `update_site` | admins who see the site; takes the `version` it was read at |
+| `list_content_types`, `describe_content_type` | everyone who sees the site; `describe_content_type` adds the entry's JSON Schema, `describe_site` lists the types |
+| `create_content_type`, `update_content_type`, `delete_content_type` | admins who see the site; the schema goes in as an object, `update` replaces it whole |
 
-Tools for content types and entries, and the ones generated per content
-type, come with steps 3 and 4 of the [roadmap](/roadmap.md).[^server-go]
+Tools for entries, and the ones generated per content type, come with
+steps 3 and 4 of the [roadmap](/roadmap.md).[^server-go]
 
 [^handler-go]: internal/mcp/handler.go
 [^server-go]: internal/mcp/server.go

@@ -51,6 +51,21 @@ type siteRow struct {
 	UpdatedAt       time.Time
 }
 
+// contentTypeRow is a content type of a site. Key is unique per site and
+// never changes (AI programs' tools are named after it). Schema is the
+// JSON of internal/schema.Schema, checked by internal/control.
+type contentTypeRow struct {
+	ID          string
+	Version     int64  `db:",version"`
+	SiteID      string `db:",ref=sites,cascade"`
+	Key         string
+	Name        string
+	Description string
+	Schema      string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
 // userSiteRow is a site a user with SitesOnly works on. It goes with the
 // user and with the site.
 type userSiteRow struct {
@@ -91,6 +106,7 @@ type repos struct {
 	activity  *ablage.Repository[activityRow]
 	sites     *ablage.Repository[siteRow]
 	userSites *ablage.Repository[userSiteRow]
+	types     *ablage.Repository[contentTypeRow]
 }
 
 func newRepos(st ablage.Store) (repos, error) {
@@ -111,6 +127,8 @@ func newRepos(st ablage.Store) (repos, error) {
 	add(err)
 	r.userSites, err = ablage.NewRepository[userSiteRow](st, "user_sites", ablage.WithUniqueIndex("user_id", "site_id"))
 	add(err)
+	r.types, err = ablage.NewRepository[contentTypeRow](st, "content_types", ablage.WithUniqueIndex("site_id", "key"))
+	add(err)
 	return r, errors.Join(errs...)
 }
 
@@ -122,6 +140,7 @@ func (r repos) with(tx ablage.Store) repos {
 		activity:  r.activity.With(tx),
 		sites:     r.sites.With(tx),
 		userSites: r.userSites.With(tx),
+		types:     r.types.With(tx),
 	}
 }
 

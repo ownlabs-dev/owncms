@@ -2,5 +2,6 @@
 
 * [Control](control.md) - internal/control, the single place of OwnCMS's operations, with sign-in, tokens and the activity log.
 * [Store](store-ablage.md) - The data in typed ablage repositories on SQLite or Postgres, with sesam's tables in the same store.
+* [Schemas of content types](schema.md) - internal/schema, the fields of a content type, checking schemas and entry values, and the JSON Schema for AI programs; no database.
 * [Endpoint for AI programs](mcp.md) - The MCP endpoint at /api/mcp, stateless, access tokens only, tools on top of internal/control.
 * [Web interface](web-ui.md) - The administration at /admin/, a React app embedded in the binary with the build tag webui.

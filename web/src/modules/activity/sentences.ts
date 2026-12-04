@@ -74,6 +74,20 @@ export function describeDetail({ action, detail }: Pick<Activity, 'action' | 'de
         .join(' · ')
     case 'site.delete':
       return ''
+    case 'type.create':
+      return detail.replace(/^key /, 'Short name ')
+    case 'type.update':
+      return detail
+        .split(', ')
+        .map((change) => {
+          if (change.startsWith('name ')) return `Renamed to ${change.slice(5)}`
+          if (change === 'description') return 'New description'
+          if (change === 'fields') return 'Fields changed'
+          return capitalize(change)
+        })
+        .join(' · ')
+    case 'type.delete':
+      return ''
     case 'user.create':
     case 'user.access':
       return describeAccess(detail)
@@ -115,6 +129,12 @@ export function describeActivity({ actor, action, target }: Entry): string {
       return about(target, (t) => `${who} changed the site ${t}`, `${who} changed a site`)
     case 'site.delete':
       return about(target, (t) => `${who} deleted the site ${t}`, `${who} deleted a site`)
+    case 'type.create':
+      return about(target, (t) => `${who} added the content type ${t}`, `${who} added a content type`)
+    case 'type.update':
+      return about(target, (t) => `${who} changed the content type ${t}`, `${who} changed a content type`)
+    case 'type.delete':
+      return about(target, (t) => `${who} deleted the content type ${t}`, `${who} deleted a content type`)
     default:
       return about(target, (t) => `${who} made a change to ${t}`, `${who} made a change`)
   }

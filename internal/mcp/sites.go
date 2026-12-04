@@ -24,6 +24,11 @@ func siteOf(v control.Site) siteInfo {
 		Public: v.Public, Version: v.Version, UpdatedAt: stamp(v.UpdatedAt)}
 }
 
+type siteDescription struct {
+	siteInfo
+	Types []typeSummary `json:"content_types" jsonschema:"the site's content types; describe_content_type shows their fields"`
+}
+
 type sitesOutput struct {
 	Sites []siteInfo `json:"sites"`
 }
@@ -77,11 +82,19 @@ func addSiteTools(s *sdk.Server, svc *control.Service) {
 	add(s, &sdk.Tool{
 		Name:        "describe_site",
 		Title:       "Describe a site",
-		Description: "Show a site's settings: name, key, languages and whether its published content is public.",
+		Description: "Show a site's settings (name, key, languages, whether its published content is public) and its content types.",
 		Annotations: annotations("Describe a site", true, false, true),
-	}, func(ctx context.Context, c call, in siteRefInput) (siteInfo, error) {
+	}, func(ctx context.Context, c call, in siteRefInput) (siteDescription, error) {
 		v, err := svc.Site(ctx, c.actor, in.Site)
-		return siteOf(v), err
+		if err != nil {
+			return siteDescription{}, err
+		}
+		types, err := svc.ContentTypes(ctx, c.actor, in.Site)
+		out := siteDescription{siteInfo: siteOf(v), Types: []typeSummary{}}
+		for _, t := range types {
+			out.Types = append(out.Types, typeOf(t).typeSummary)
+		}
+		return out, err
 	})
 
 	add(s, &sdk.Tool{
