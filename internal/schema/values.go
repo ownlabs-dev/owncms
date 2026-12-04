@@ -1,6 +1,7 @@
 package schema
 
 import (
+	"encoding/json"
 	"fmt"
 	"math"
 	"regexp"
@@ -117,7 +118,7 @@ func (s Schema) value(p *Problems, f Field, where string, v any) (any, bool) {
 	case Text, Markdown:
 		out = checkString(p, f, where, v)
 	case Number:
-		x, ok := v.(float64)
+		x, ok := number(v)
 		switch {
 		case !ok || math.IsNaN(x) || math.IsInf(x, 0):
 			p.add("%s must be a number", where)
@@ -329,4 +330,39 @@ func (s Schema) checkBlocks(p *Problems, f Field, where string, v any) []any {
 		out = append(out, map[string]any{"type": typ, "fields": clean})
 	}
 	return out
+}
+
+// number reads a number as JSON decodes it (float64) or as Go code passes
+// it (any integer or float type, json.Number).
+func number(v any) (float64, bool) {
+	switch x := v.(type) {
+	case float64:
+		return x, true
+	case float32:
+		return float64(x), true
+	case int:
+		return float64(x), true
+	case int8:
+		return float64(x), true
+	case int16:
+		return float64(x), true
+	case int32:
+		return float64(x), true
+	case int64:
+		return float64(x), true
+	case uint:
+		return float64(x), true
+	case uint8:
+		return float64(x), true
+	case uint16:
+		return float64(x), true
+	case uint32:
+		return float64(x), true
+	case uint64:
+		return float64(x), true
+	case json.Number:
+		f, err := x.Float64()
+		return f, err == nil
+	}
+	return 0, false
 }

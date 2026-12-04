@@ -98,9 +98,9 @@ func (s *Store) ContentTypeByID(ctx context.Context, siteID, id string) (Content
 }
 
 // UpdateContentTypeAndEntries saves a changed content type together with
-// its entries whose values were fitted to the new schema, in one
-// transaction.
-func (s *Store) UpdateContentTypeAndEntries(ctx context.Context, t ContentType, entries []Entry) (ContentType, error) {
+// its entries whose values were fitted to the new schema, each with a
+// revision (c), in one transaction.
+func (s *Store) UpdateContentTypeAndEntries(ctx context.Context, t ContentType, entries []Entry, c Change) (ContentType, error) {
 	var out ContentType
 	err := s.tx(ctx, func(r repos) error {
 		row, err := r.types.Get(ctx, t.ID)
@@ -128,6 +128,9 @@ func (s *Store) UpdateContentTypeAndEntries(ctx context.Context, t ContentType, 
 				er.Published = &p
 			}
 			if err := r.entries.WithDeleted().Replace(ctx, &er); err != nil {
+				return err
+			}
+			if err := s.addRevision(ctx, r, er, c); err != nil {
 				return err
 			}
 		}

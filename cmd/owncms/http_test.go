@@ -162,6 +162,23 @@ func TestHTTP(t *testing.T) {
 			t.Fatalf("unpublish over the API: %d %s", code, body)
 		}
 
+		// Revisions through MCP and the API.
+		hist := `{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"list_revisions","arguments":{"site":"company-blog","entry":"post/hallo-welt"}}}`
+		if code, body := do(http.DefaultClient, "POST", "/api/mcp", hist, mcpHeaders); code != 200 || strings.Contains(body, `"isError":true`) || !strings.Contains(body, `"total":4`) || !strings.Contains(body, `"reason":"first post"`) {
+			t.Fatalf("mcp list_revisions: %d %s", code, body)
+		}
+		dif := `{"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"diff_revisions","arguments":{"site":"company-blog","entry":"post/hallo-welt","from":2,"to":3}}}`
+		if code, body := do(http.DefaultClient, "POST", "/api/mcp", dif, mcpHeaders); code != 200 || strings.Contains(body, `"isError":true`) || !strings.Contains(body, `"before":"Hallo Welt"`) || !strings.Contains(body, `"after":"Hallo, Welt"`) {
+			t.Fatalf("mcp diff_revisions: %d %s", code, body)
+		}
+		rev := `{"jsonrpc":"2.0","id":12,"method":"tools/call","params":{"name":"revert_entry","arguments":{"site":"company-blog","entry":"post/hallo-welt","revision":1,"reason":"the user wants the first text back"}}}`
+		if code, body := do(http.DefaultClient, "POST", "/api/mcp", rev, mcpHeaders); code != 200 || strings.Contains(body, `"isError":true`) || !strings.Contains(body, `"de":"Hallo Welt"`) {
+			t.Fatalf("mcp revert_entry: %d %s", code, body)
+		}
+		if code, body := do(browser, "GET", "/api/sites/company-blog/entries/post%2Fhallo-welt/revisions/5", "", nil); code != 200 || !strings.Contains(body, `"action":"revert"`) {
+			t.Fatalf("revision over the API: %d %s", code, body)
+		}
+
 		if code, _ := do(browser, "DELETE", "/api/sites/company-blog", `{"confirm":"Company blog"}`, csrf); code != 204 {
 			t.Fatalf("delete site: %d", code)
 		}

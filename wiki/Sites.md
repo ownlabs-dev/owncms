@@ -13,6 +13,7 @@ site is deleted.
 | Languages | the languages content is written in, as language codes (`de`, `en`, `de-CH`) |
 | Default language | the language content is written in first |
 | Public | whether published content can be read by anyone; otherwise only with a read key |
+| Revisions kept | how many earlier versions of each entry are kept (2 to 10 000), or all (see [[Entries|Entries]]) |
 
 Two people changing the same site at once cannot overwrite each other: the
 second change is refused and asks to load the site again.

@@ -51,12 +51,14 @@ func (s *Server) updateSite(w http.ResponseWriter, r *http.Request) {
 		Languages       *[]string `json:"languages"`
 		DefaultLanguage *string   `json:"default_language"`
 		Public          *bool     `json:"public"`
+		KeepRevisions   *int      `json:"keep_revisions"`
 	}
-	if !decodeJSON(w, r, &body, `{"version": 3, "name": "…", "languages": ["en", "de"], "default_language": "en", "public": false}`) {
+	if !decodeJSON(w, r, &body, `{"version": 3, "name": "…", "languages": ["en", "de"], "default_language": "en", "public": false, "keep_revisions": 0}`) {
 		return
 	}
 	v, err := s.Control.UpdateSite(r.Context(), actorOf(r), r.PathValue("ref"), control.SiteChange{Version: body.Version,
-		Key: body.Key, Name: body.Name, Languages: body.Languages, DefaultLanguage: body.DefaultLanguage, Public: body.Public})
+		Key: body.Key, Name: body.Name, Languages: body.Languages, DefaultLanguage: body.DefaultLanguage, Public: body.Public,
+		KeepRevisions: body.KeepRevisions})
 	answer(w, http.StatusOK, v, err)
 }
 

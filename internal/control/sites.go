@@ -36,6 +36,7 @@ type Site struct {
 	Languages       []string  `json:"languages"`
 	DefaultLanguage string    `json:"default_language"`
 	Public          bool      `json:"public"`
+	KeepRevisions   int       `json:"keep_revisions"`
 	Version         int64     `json:"version"`
 	CreatedAt       time.Time `json:"created_at"`
 	UpdatedAt       time.Time `json:"updated_at"`
@@ -43,7 +44,7 @@ type Site struct {
 
 func siteView(v store.Site) Site {
 	return Site{ID: v.ID, Key: v.Key, Name: v.Name, Languages: v.Languages, DefaultLanguage: v.DefaultLanguage,
-		Public: v.Public, Version: v.Version, CreatedAt: v.CreatedAt, UpdatedAt: v.UpdatedAt}
+		Public: v.Public, KeepRevisions: v.KeepRevisions, Version: v.Version, CreatedAt: v.CreatedAt, UpdatedAt: v.UpdatedAt}
 }
 
 // NewSite is a site to create. Key empty is made from the name; Languages
@@ -68,6 +69,8 @@ type SiteChange struct {
 	Languages       *[]string
 	DefaultLanguage *string
 	Public          *bool
+	// KeepRevisions: how many revisions of each entry to keep; 0 all.
+	KeepRevisions *int
 }
 
 var errSiteNotFound = errorf(NotFound, "site not found")
@@ -197,6 +200,20 @@ func (s *Service) UpdateSite(ctx context.Context, a Actor, ref string, c SiteCha
 		next.Public = *c.Public
 		if next.Public != cur.Public {
 			changed = append(changed, map[bool]string{true: "published content public", false: "published content only with a read key"}[next.Public])
+		}
+	}
+	if c.KeepRevisions != nil {
+		k := *c.KeepRevisions
+		if k < 0 || k > maxKeepRevisions || (k > 0 && k < 2) {
+			return Site{}, errorf(Invalid, "keep 2 to %d revisions of each entry, or 0 to keep all", maxKeepRevisions)
+		}
+		next.KeepRevisions = k
+		if k != cur.KeepRevisions {
+			if k == 0 {
+				changed = append(changed, "all revisions kept")
+			} else {
+				changed = append(changed, fmt.Sprintf("the newest %d revisions kept", k))
+			}
 		}
 	}
 	v, err := s.store.UpdateSite(ctx, next)

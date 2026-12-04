@@ -361,10 +361,14 @@ func (s *Service) CreateEntry(ctx context.Context, a Actor, siteRef, typeKey str
 	} else if e.Slug, err = validSlug(n.Slug); err != nil {
 		return Entry{}, err
 	}
+	action := "entry.create"
+	if n.Publish {
+		action = "entry.create-publish"
+	}
 	base := e.Slug
 	var created store.Entry
 	for i := 2; ; i++ {
-		created, err = s.store.CreateEntry(ctx, e)
+		created, err = s.store.CreateEntry(ctx, e, change(a, site, action, reason))
 		if err == nil || !auto || !errors.Is(err, store.ErrConflict) || i > 50 {
 			break
 		}
@@ -376,12 +380,13 @@ func (s *Service) CreateEntry(ctx context.Context, a Actor, siteRef, typeKey str
 		return Entry{}, storeError(err)
 	}
 	v := s.entryView(site, t, created)
-	action := "entry.create"
-	if n.Publish {
-		action = "entry.create-publish"
-	}
 	s.record(ctx, a, action, entryLabel(site, t, v), reason)
 	return v, nil
+}
+
+// change is what a change of an entry leaves as its revision.
+func change(a Actor, site store.Site, action, reason string) store.Change {
+	return store.Change{Action: strings.TrimPrefix(action, "entry."), Reason: reason, By: a.label(), Keep: site.KeepRevisions}
 }
 
 func entryLabel(site store.Site, t ContentType, e Entry) string {
@@ -472,7 +477,7 @@ func (s *Service) UpdateEntry(ctx context.Context, a Actor, siteRef, ref string,
 		}
 	}
 	e.UpdatedBy = a.label()
-	saved, err := s.store.UpdateEntry(ctx, e)
+	saved, err := s.store.UpdateEntry(ctx, e, change(a, site, "entry.update", reason))
 	if err != nil {
 		return Entry{}, storeError(err)
 	}
@@ -506,7 +511,7 @@ func (s *Service) setEntry(ctx context.Context, a Actor, siteRef, ref string, ve
 		return Entry{}, err
 	}
 	e.UpdatedBy = a.label()
-	saved, err := s.store.UpdateEntry(ctx, e)
+	saved, err := s.store.UpdateEntry(ctx, e, change(a, site, action, reason))
 	if err != nil {
 		return Entry{}, storeError(err)
 	}
@@ -583,7 +588,7 @@ func (s *Service) DeleteEntry(ctx context.Context, a Actor, siteRef, ref, reason
 	if reason, err = validReason(reason); err != nil {
 		return err
 	}
-	if err := s.store.DeleteEntry(ctx, e.ID); err != nil {
+	if err := s.store.DeleteEntry(ctx, e.ID, change(a, site, "entry.delete", reason)); err != nil {
 		return storeError(err)
 	}
 	s.record(ctx, a, "entry.delete", entryLabel(site, t, s.entryView(site, t, e)), reason)
@@ -602,7 +607,7 @@ func (s *Service) RestoreEntry(ctx context.Context, a Actor, siteRef, id string)
 	if e.DeletedAt == nil {
 		return Entry{}, errorf(Conflict, "the entry is not in the bin")
 	}
-	if err := s.store.RestoreEntry(ctx, e.ID, e.Slug); err != nil {
+	if err := s.store.RestoreEntry(ctx, e.ID, e.Slug, change(a, site, "entry.restore", "")); err != nil {
 		return Entry{}, storeError(err)
 	}
 	restored, err := s.store.Entry(ctx, site.ID, e.ID)

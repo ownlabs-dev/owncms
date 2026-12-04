@@ -28,6 +28,15 @@ References to other entries must point to entries of the same site, of the conte
 
 Every change can carry a **reason** in one sentence; AI programs must give one. The activity log shows it next to the change.
 
+## History
+
+Every change of an entry is kept as a **revision**: its values, its short name and whether it was published, with what was done, who did it (a person, or a person through an AI program), when and why. Creating, changing, publishing, taking offline, archiving, deleting, restoring and fitting an entry to a changed content type all leave one.
+
+- **Compare** any two revisions: field by field and language by language; texts are compared line by line.
+- **Go back** to an earlier revision: its values become the draft again, as a new revision, so going back can be undone too. Visitors see it only after publishing. Values that no longer fit the content type are left out and named in the reason.
+
+A site keeps all revisions unless its settings say to keep only the newest ones of each entry (2 to 10 000); older ones go with the next change of the entry.
+
 ## The bin
 
 Deleting moves an entry to the bin. From there it can be restored as it was for 30 days, unless another entry took its short name meanwhile. After that it is removed for good.

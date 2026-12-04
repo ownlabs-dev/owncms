@@ -35,6 +35,7 @@ server."
 | `update_site` | admins who see the site; takes the `version` it was read at |
 | `list_content_types`, `describe_content_type` | everyone who sees the site; `describe_content_type` adds the entry's JSON Schema, `describe_site` lists the types |
 | `list_entries`, `get_entry`, `create_entry`, `update_entry`, `publish_entry`, `unpublish_entry`, `archive_entry`, `delete_entry`, `restore_entry` | admins and editors who see the site; every change needs a `reason`; values as the entry schema says |
+| `list_revisions`, `diff_revisions`, `revert_entry` | an entry's history; reverting needs a writer and a `reason` |
 | `create_content_type`, `update_content_type`, `delete_content_type` | admins who see the site; the schema goes in as an object, `update` replaces it whole |
 
 The tools generated per content type, with typed values, come with step 4 of the [roadmap](/roadmap.md).[^server-go]

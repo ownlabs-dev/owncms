@@ -280,7 +280,8 @@ func (s *Service) UpdateContentType(ctx context.Context, a Actor, siteRef, key s
 			changed = append(changed, fmt.Sprintf("values removed from %d %s", len(fitted), plural(len(fitted), "entry", "entries")))
 		}
 	}
-	t, err := s.store.UpdateContentTypeAndEntries(ctx, next, fitted)
+	t, err := s.store.UpdateContentTypeAndEntries(ctx, next, fitted,
+		change(a, site, "fit", fmt.Sprintf("the fields of %s changed", next.Name)))
 	if err != nil {
 		return ContentType{}, storeError(err)
 	}

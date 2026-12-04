@@ -37,5 +37,6 @@ password, never by a program with a token.
 | `create_entry`, `update_entry` | write a draft (values as in `describe_content_type`'s entry schema); a change names only the fields it changes |
 | `publish_entry`, `unpublish_entry`, `archive_entry` | what visitors read; only when the person asked |
 | `delete_entry`, `restore_entry` | the bin, for 30 days |
+| `list_revisions`, `diff_revisions`, `revert_entry` | an entry's history: every change with who, when and why; what changed between two revisions; going back to one (as a new revision) |
 
 `describe_site` lists a site's content types too. Every change of an entry needs a **reason** in one sentence, which the activity log shows. Tools with typed values per content type follow ([roadmap](https://github.com/ownlabs-dev/owncms/blob/main/.okf/roadmap.md)).
