@@ -1,0 +1,66 @@
+import type { Activity } from './types.ts'
+
+export const LIMITS = [50, 100, 200] as const
+
+export function nextLimit(limit: number): number | null {
+  return LIMITS.find((candidate) => candidate > limit) ?? null
+}
+
+type Entry = Pick<Activity, 'actor' | 'action' | 'target'>
+
+function about(target: string, withTarget: (target: string) => string, without: string): string {
+  return target ? withTarget(target) : without
+}
+
+// The server names a change made with an access token "<person> via token <name>": say which assistant or
+// program it was in words.
+const VIA_TOKEN = ' via token '
+
+export function describeActor(actor: string): string {
+  if (!actor) return 'Someone'
+  if (actor === 'system') return 'OwnCMS'
+  const at = actor.indexOf(VIA_TOKEN)
+  if (at < 0) return actor
+  return `${actor.slice(0, at)} through ${actor.slice(at + VIA_TOKEN.length)}`
+}
+
+function capitalize(text: string): string {
+  return text ? text[0].toUpperCase() + text.slice(1) : text
+}
+
+export function describeDetail({ action, detail }: Pick<Activity, 'action' | 'detail'>): string {
+  if (!detail) return ''
+  switch (action) {
+    case 'setup':
+      return ''
+    case 'user.password-reset':
+      return detail === 'on the command line' ? 'On the server itself' : capitalize(detail)
+    case 'token.create':
+      return detail
+        .replace(/^read access/, 'Read only')
+        .replace(/^write access/, 'Read and change')
+        .replace(', ', ' · ')
+        .replace(/expires after (\d+) days/, 'Stops working after $1 days')
+        .replace('never expires', 'Never expires')
+    default:
+      return detail
+  }
+}
+
+export function describeActivity({ actor, action, target }: Entry): string {
+  const who = describeActor(actor)
+  switch (action) {
+    case 'setup':
+      return `${who} set up OwnCMS`
+    case 'token.create':
+      return about(target, (t) => `${who} added the access token ${t}`, `${who} added an access token`)
+    case 'token.delete':
+      return about(target, (t) => `${who} deleted the access token ${t}`, `${who} deleted an access token`)
+    case 'user.password':
+      return `${who} changed their password`
+    case 'user.password-reset':
+      return about(target, (t) => `A new password was set for ${t}`, 'A new password was set')
+    default:
+      return about(target, (t) => `${who} made a change to ${t}`, `${who} made a change`)
+  }
+}

@@ -1,0 +1,104 @@
+package store
+
+import (
+	"errors"
+	"time"
+
+	"github.com/ownlabs-dev/ablage"
+	"github.com/ownlabs-dev/sesam/v2"
+)
+
+// The rows as stored. A change to a row struct is a change of the schema:
+// ablage only adds tables, fields and indexes, so fields are never renamed
+// or retyped. Times are whole seconds (see Store.now); a time.Time that is
+// not a pointer and is zero means "never".
+
+// userRow is a person who signs in to the administration. Email is unique,
+// kept lowercased. How they sign in (password hash, sessions, attempt
+// counters) lives in sesam's auth_* tables in the same database;
+// AuthUserID points at their sesam user. While a user points at it, the
+// sesam user cannot be deleted (restrict): the user goes first.
+type userRow struct {
+	ID         string
+	Email      string `db:",unique"`
+	AuthUserID string `db:",ref=auth_users,unique"`
+	// Role is "admin" (sites, content types, people, everything) or
+	// "editor" (entries and media).
+	Role      string
+	CreatedAt time.Time
+	// PasswordAt is when the password was last set.
+	PasswordAt time.Time
+}
+
+// tokenRow is an access token of a user for AI programs and scripts (the
+// administration API and its MCP endpoint). Hash is the hex SHA-256 of the
+// token, so the database never holds a usable one. Access is "read" or
+// "write"; ExpiresAt nil means it never expires.
+type tokenRow struct {
+	ID         string
+	UserID     string `db:",ref=users,cascade,index"`
+	Name       string
+	Hash       string `db:",unique"`
+	Access     string
+	CreatedAt  time.Time
+	LastUsedAt *time.Time
+	ExpiresAt  *time.Time
+}
+
+// activityRow: Seq numbers the entries in the order they were written.
+type activityRow struct {
+	ID     string
+	Seq    int64 `db:",unique"`
+	At     time.Time
+	Actor  string
+	Action string
+	Target string
+	Detail string
+}
+
+type repos struct {
+	users    *ablage.Repository[userRow]
+	tokens   *ablage.Repository[tokenRow]
+	activity *ablage.Repository[activityRow]
+}
+
+func newRepos(st ablage.Store) (repos, error) {
+	var r repos
+	var errs []error
+	add := func(err error) { errs = append(errs, err) }
+	var err error
+	// sesam's tables (auth_*) live in the same store: users reference
+	// auth_users, and one Migrate covers both.
+	add(declareSignIn(st))
+	r.users, err = ablage.NewRepository[userRow](st, "users")
+	add(err)
+	r.tokens, err = ablage.NewRepository[tokenRow](st, "tokens")
+	add(err)
+	r.activity, err = ablage.NewRepository[activityRow](st, "activity")
+	add(err)
+	return r, errors.Join(errs...)
+}
+
+// with binds every repository to the transaction tx.
+func (r repos) with(tx ablage.Store) repos {
+	return repos{
+		users:    r.users.With(tx),
+		tokens:   r.tokens.With(tx),
+		activity: r.activity.With(tx),
+	}
+}
+
+// declareSignIn declares sesam's tables (auth_users, auth_sessions,
+// auth_accounts, auth_verifications, auth_rate_limits) on st, so they are
+// created and migrated with OwnCMS's own and users can reference
+// auth_users. internal/control sets up sesam with its full configuration on
+// the same store; declaring the same tables again there changes nothing.
+// sesam.New does not touch the database.
+func declareSignIn(st ablage.Store) error {
+	_, err := sesam.New(sesam.Config{Store: st, BaseURL: "http://localhost"})
+	return err
+}
+
+// Ablage is the store OwnCMS's data lives in, for sesam (internal/control),
+// which keeps its tables next to OwnCMS's.
+func (s *Store) Ablage() ablage.Store { return s.st }

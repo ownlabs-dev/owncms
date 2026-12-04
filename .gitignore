@@ -1,0 +1,10 @@
+/bin/
+/data/
+/dist/
+/web/node_modules/
+/web/dist/
+/internal/webui/dist/
+
+# Local settings of code tools
+.serena/
+/.playwright-mcp/

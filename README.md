@@ -1,0 +1,70 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/owncms-icon-light.svg">
+  <img src="docs/images/owncms-icon-dark.svg" alt="" width="64" height="64">
+</picture>
+
+# OwnCMS
+
+A content management system built for AI programs first — in one Go
+program, on your own server.
+
+> **Early stage.** OwnCMS is being built in the open. Today it runs, signs
+> people in and gives AI programs access with access tokens; sites, content
+> types and entries come next ([roadmap](.okf/roadmap.md)).
+
+## Why OwnCMS
+
+- **AI programs are first-class users.** Every action in the administration
+  is also a tool for AI programs over the Model Context Protocol, with the
+  same rights as the person whose access token they use, and every change is
+  recorded with the program's name.
+- **Your content model, understood by the model.** You define content types
+  with their fields; AI programs get a tool per type that tells them exactly
+  which fields exist and what they accept. *(planned)*
+- **Nothing gets lost.** Every save is a revision with who, why and when,
+  with a comparison and undo. *(planned)*
+- **Headless.** Build your site with any framework and read published
+  content as JSON or Markdown; drafts through a preview. *(planned)*
+- **One program.** One binary with its web interface built in, on SQLite in
+  a data directory or on Postgres.
+
+## Quick start (from source)
+
+You need Go (the version in [`go.mod`](go.mod)) and Node.js.
+
+```sh
+make build
+bin/owncms serve -data ./data -listen 127.0.0.1:8080
+```
+
+Open <http://localhost:8080/admin/> and create the first administrator with
+the setup code from the log. With Postgres instead of SQLite:
+
+```sh
+bin/owncms serve -data ./data -database 'postgres://user:password@localhost:5432/owncms?sslmode=disable'
+```
+
+All flags: [docs/Reference.md](docs/Reference.md).
+
+## AI programs (MCP)
+
+Make an access token in the administration under **Access tokens**, then
+connect your AI program to `https://<your server>/api/mcp` with the header
+`Authorization: Bearer ocm_…`. For Claude Code:
+
+```sh
+claude mcp add --transport http owncms https://cms.example.com/api/mcp \
+  --header "Authorization: Bearer ocm_…"
+```
+
+## Documentation
+
+- [docs/](docs/README.md): using and running OwnCMS
+- [CONTRIBUTING.md](CONTRIBUTING.md): building, testing, running it locally
+- [AGENTS.md](AGENTS.md): the rules for people and AI coding agents
+- [.okf/](.okf/index.md): architecture, decisions and the roadmap
+- [SECURITY.md](SECURITY.md): reporting a vulnerability
+
+## License
+
+[AGPL-3.0](LICENSE).

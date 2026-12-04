@@ -1,0 +1,109 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/cookiejar"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/ownlabs-dev/owncms/internal/api"
+	"github.com/ownlabs-dev/owncms/internal/control"
+	"github.com/ownlabs-dev/owncms/internal/store"
+	"github.com/ownlabs-dev/owncms/internal/store/storetest"
+	"github.com/ownlabs-dev/owncms/internal/webui"
+)
+
+// TestHTTP goes through the whole front door: setup, the session cookie
+// with its CSRF header, an access token on the API and on the MCP endpoint.
+func TestHTTP(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, st *store.Store) {
+		ctx := context.Background()
+		svc, err := control.New(ctx, control.Config{Store: st, Version: "test"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		srv := httptest.NewServer(handler(&api.Server{Control: svc}, svc, webui.Handler(nil)))
+		defer srv.Close()
+		jar, _ := cookiejar.New(nil)
+		browser := &http.Client{Jar: jar}
+
+		do := func(c *http.Client, method, path, body string, header map[string]string) (int, string) {
+			t.Helper()
+			req, _ := http.NewRequest(method, srv.URL+path, strings.NewReader(body))
+			for k, v := range header {
+				req.Header.Set(k, v)
+			}
+			res, err := c.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer res.Body.Close()
+			b, _ := io.ReadAll(res.Body)
+			return res.StatusCode, string(b)
+		}
+		csrf := map[string]string{api.CSRFHeader: "1"}
+
+		if code, body := do(browser, "GET", "/api/session", "", nil); code != 200 || !strings.Contains(body, `"setup_required":true`) {
+			t.Fatalf("session before setup: %d %s", code, body)
+		}
+		setup, _ := json.Marshal(map[string]string{"code": svc.SetupCode(), "email": "ada@example.com", "password": "correct horse battery"})
+		if code, body := do(browser, "POST", "/api/setup", string(setup), nil); code != 201 {
+			t.Fatalf("setup: %d %s", code, body)
+		}
+		if code, body := do(browser, "GET", "/api/session", "", nil); code != 200 || !strings.Contains(body, `"email":"ada@example.com"`) {
+			t.Fatalf("session: %d %s", code, body)
+		}
+		// Changing requests with the cookie need the CSRF header.
+		if code, _ := do(browser, "POST", "/api/tokens", `{"name":"Claude"}`, nil); code != 403 {
+			t.Fatalf("token without CSRF header: %d", code)
+		}
+		code, body := do(browser, "POST", "/api/tokens", `{"name":"Claude","access":"write"}`, csrf)
+		if code != 201 {
+			t.Fatalf("token: %d %s", code, body)
+		}
+		var tok struct {
+			Token string `json:"token"`
+		}
+		json.Unmarshal([]byte(body), &tok)
+		bearer := map[string]string{"Authorization": "Bearer " + tok.Token}
+
+		// The token reads the activity log like its person, but manages no
+		// tokens.
+		if code, body := do(http.DefaultClient, "GET", "/api/activity", "", bearer); code != 200 || !strings.Contains(body, "token.create") {
+			t.Fatalf("activity with token: %d %s", code, body)
+		}
+		if code, _ := do(http.DefaultClient, "POST", "/api/tokens", `{"name":"x"}`, bearer); code != 403 {
+			t.Fatalf("token made by a token: %d", code)
+		}
+		if code, _ := do(http.DefaultClient, "GET", "/api/activity", "", map[string]string{"Authorization": "Bearer ocm_wrong"}); code != 401 {
+			t.Fatalf("wrong token: %d", code)
+		}
+
+		// MCP: only with a token.
+		mcpHeaders := map[string]string{"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
+		call := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"whoami","arguments":{}}}`
+		if code, _ := do(http.DefaultClient, "POST", "/api/mcp", call, mcpHeaders); code != 401 {
+			t.Fatalf("mcp without token: %d", code)
+		}
+		mcpHeaders["Authorization"] = bearer["Authorization"]
+		init := `{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}`
+		if code, body := do(http.DefaultClient, "POST", "/api/mcp", init, mcpHeaders); code != 200 || !strings.Contains(body, "OwnCMS") {
+			t.Fatalf("mcp initialize: %d %s", code, body)
+		}
+		code, body = do(http.DefaultClient, "POST", "/api/mcp", call, mcpHeaders)
+		if code != 200 || !strings.Contains(body, `ada@example.com`) || !strings.Contains(body, `"role":"admin"`) || strings.Contains(body, `"isError":true`) {
+			t.Fatalf("mcp whoami: %d %s", code, body)
+		}
+
+		if code, _ := do(browser, "DELETE", "/api/session", "", csrf); code != 204 {
+			t.Fatalf("sign out: %d", code)
+		}
+		if code, body := do(browser, "GET", "/api/session", "", nil); code != 200 || !strings.Contains(body, `"user":null`) {
+			t.Fatalf("session after sign out: %d %s", code, body)
+		}
+	})
+}

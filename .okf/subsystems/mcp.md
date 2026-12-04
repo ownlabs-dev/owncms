@@ -1,0 +1,38 @@
+---
+type: Subsystem
+title: Endpoint for AI programs
+description: The MCP endpoint at /api/mcp, stateless, access tokens only, tools on top of internal/control.
+tags: [mcp, ai]
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
+sources:
+  - id: handler-go
+    resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/mcp/handler.go
+    title: internal/mcp/handler.go
+  - id: server-go
+    resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/mcp/server.go
+    title: internal/mcp/server.go
+---
+
+# How it works
+
+Streamable HTTP, stateless and with JSON answers: every request carries its
+own token, so there is no session to take over. Browsers' cross-site
+requests are refused; the session cookie is never accepted.[^handler-go]
+
+Each tool is registered with `add`, which hands the authenticated actor to
+the handler and turns a `control.Error` into a tool error with its message;
+internal errors are logged and reported as "Something went wrong on the
+server."
+
+# Tools
+
+| Tool | Does |
+|------|------|
+| `whoami` | the person, role, whether the token only reads, the version |
+| `list_activity` | the activity log, admins only |
+
+Tools for sites, content types and entries, and the ones generated per
+content type, come with steps 2 to 4 of the [roadmap](/roadmap.md).[^server-go]
+
+[^handler-go]: internal/mcp/handler.go
+[^server-go]: internal/mcp/server.go

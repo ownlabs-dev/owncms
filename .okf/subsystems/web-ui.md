@@ -1,0 +1,42 @@
+---
+type: Subsystem
+title: Web interface
+description: The administration at /admin/, a React app embedded in the binary with the build tag webui.
+tags: [web, ui]
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
+sources:
+  - id: web-agents
+    resource: https://github.com/ownlabs-dev/owncms/blob/main/web/AGENTS.md
+    title: web/AGENTS.md
+  - id: handler-go
+    resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/webui/handler.go
+    title: internal/webui/handler.go
+---
+
+# Serving
+
+`web/` builds into `internal/webui/dist`; `go build -tags webui` embeds it.
+`internal/webui` serves `admin/index.html` for every address below
+`/admin`, the files below `/assets/` with a long cache, and redirects
+`/` to `/admin/`. Without the tag "/" answers a short note. The
+Content Security Policy allows only OwnCMS's own scripts and styles.[^handler-go]
+
+# The app
+
+React, Vite and ui-sdk, taken over from OwnMail's web interface: shared API
+client and data loading, modules listed in a registry and loaded on demand,
+sign-in and setup screens, access tokens and the activity log. Its rules are
+in `web/AGENTS.md`.[^web-agents]
+
+# Mark
+
+The mark follows the OwnLabs logo system: OwnMail's rounded square with its
+round cut-out, holding a page with two blocks of content. Colours anthracite
+`#141820` and warm white `#F7F7F2`; the name in Manrope ExtraBold (800),
+served locally, with `letter-spacing: -0.03em`. The files are
+`docs/images/owncms-icon-*.svg` and `owncms-logo-*.svg`, `web/public/favicon.svg`
+(follows the system's theme), `favicon.ico` and `apple-touch-icon.png`;
+`Brand.tsx` draws the same shapes in the text colour.
+
+[^web-agents]: web/AGENTS.md
+[^handler-go]: internal/webui/handler.go
