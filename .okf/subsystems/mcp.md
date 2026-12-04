@@ -34,10 +34,10 @@ server."
 | `create_site`, `delete_site` | admins of all sites; deleting repeats the name in `confirm` |
 | `update_site` | admins who see the site; takes the `version` it was read at |
 | `list_content_types`, `describe_content_type` | everyone who sees the site; `describe_content_type` adds the entry's JSON Schema, `describe_site` lists the types |
+| `list_entries`, `get_entry`, `create_entry`, `update_entry`, `publish_entry`, `unpublish_entry`, `archive_entry`, `delete_entry`, `restore_entry` | admins and editors who see the site; every change needs a `reason`; values as the entry schema says |
 | `create_content_type`, `update_content_type`, `delete_content_type` | admins who see the site; the schema goes in as an object, `update` replaces it whole |
 
-Tools for entries, and the ones generated per content type, come with
-steps 3 and 4 of the [roadmap](/roadmap.md).[^server-go]
+The tools generated per content type, with typed values, come with step 4 of the [roadmap](/roadmap.md).[^server-go]
 
 [^handler-go]: internal/mcp/handler.go
 [^server-go]: internal/mcp/server.go

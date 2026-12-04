@@ -69,26 +69,6 @@ func (s *Store) ContentType(ctx context.Context, siteID, key string) (ContentTyp
 	return typeOf(row), nil
 }
 
-// UpdateContentType replaces name, description and schema if the version
-// is still t.Version; otherwise it answers a conflict.
-func (s *Store) UpdateContentType(ctx context.Context, t ContentType) (ContentType, error) {
-	row, err := s.r.types.Get(ctx, t.ID)
-	if err != nil {
-		return ContentType{}, missing(err, errTypeNotFound)
-	}
-	if row.Version != t.Version {
-		return ContentType{}, errTypeChanged
-	}
-	row.Name, row.Description, row.Schema, row.UpdatedAt = t.Name, t.Description, t.Schema, s.now()
-	if err := s.r.types.Replace(ctx, &row); err != nil {
-		if errors.Is(err, ablage.ErrStale) {
-			return ContentType{}, errTypeChanged
-		}
-		return ContentType{}, missing(err, errTypeNotFound)
-	}
-	return typeOf(row), nil
-}
-
 // DeleteContentType removes a content type (and, once there are entries,
 // its entries).
 func (s *Store) DeleteContentType(ctx context.Context, id string) error {
@@ -100,4 +80,59 @@ func (s *Store) DeleteContentType(ctx context.Context, id string) error {
 		return errTypeNotFound
 	}
 	return nil
+}
+
+// ContentTypeByID returns a content type of a site by id.
+func (s *Store) ContentTypeByID(ctx context.Context, siteID, id string) (ContentType, error) {
+	if id == "" {
+		return ContentType{}, errTypeNotFound
+	}
+	row, err := s.r.types.Get(ctx, id)
+	if err != nil {
+		return ContentType{}, missing(err, errTypeNotFound)
+	}
+	if row.SiteID != siteID {
+		return ContentType{}, errTypeNotFound
+	}
+	return typeOf(row), nil
+}
+
+// UpdateContentTypeAndEntries saves a changed content type together with
+// its entries whose values were fitted to the new schema, in one
+// transaction.
+func (s *Store) UpdateContentTypeAndEntries(ctx context.Context, t ContentType, entries []Entry) (ContentType, error) {
+	var out ContentType
+	err := s.tx(ctx, func(r repos) error {
+		row, err := r.types.Get(ctx, t.ID)
+		if err != nil {
+			return missing(err, errTypeNotFound)
+		}
+		if row.Version != t.Version {
+			return errTypeChanged
+		}
+		row.Name, row.Description, row.Schema, row.UpdatedAt = t.Name, t.Description, t.Schema, s.now()
+		if err := r.types.Replace(ctx, &row); err != nil {
+			if errors.Is(err, ablage.ErrStale) {
+				return errTypeChanged
+			}
+			return err
+		}
+		for _, e := range entries {
+			er, err := r.entries.WithDeleted().Get(ctx, e.ID)
+			if err != nil {
+				return missing(err, errEntryNotFound)
+			}
+			er.Draft, er.Published = e.Draft, nil
+			if e.Published != "" {
+				p := e.Published
+				er.Published = &p
+			}
+			if err := r.entries.WithDeleted().Replace(ctx, &er); err != nil {
+				return err
+			}
+		}
+		out = typeOf(row)
+		return nil
+	})
+	return out, err
 }

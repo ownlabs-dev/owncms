@@ -33,4 +33,9 @@ password, never by a program with a token.
 | `list_content_types`, `describe_content_type` | the content types of a site; `describe_content_type` also gives the JSON Schema of an entry's values |
 | `create_content_type`, `update_content_type`, `delete_content_type` | define content types and their fields (administrators; see [[Content types|Content-Types]]) |
 
-`describe_site` lists a site's content types too. Tools for entries follow with the next versions.
+| `list_entries`, `get_entry` | the entries of a content type, and one with its draft and published values |
+| `create_entry`, `update_entry` | write a draft (values as in `describe_content_type`'s entry schema); a change names only the fields it changes |
+| `publish_entry`, `unpublish_entry`, `archive_entry` | what visitors read; only when the person asked |
+| `delete_entry`, `restore_entry` | the bin, for 30 days |
+
+`describe_site` lists a site's content types too. Every change of an entry needs a **reason** in one sentence, which the activity log shows. Tools with typed values per content type follow ([roadmap](https://github.com/ownlabs-dev/owncms/blob/main/.okf/roadmap.md)).

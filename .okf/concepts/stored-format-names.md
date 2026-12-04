@@ -24,6 +24,7 @@ sources:
 | `owncms:sign-in:`, `owncms:setup:`, `owncms:change:` | keys of attempt counters | running limits start over |
 | table and field names in `internal/store/repos.go` | the database | existing data (ablage only adds) |
 | purpose strings of sealed secrets | panzerschrank | sealed values can no longer be opened |
+| `affects_entries`, `password_change_required` and the other error codes | for programs | scripts and AI programs that react to them |
 | `twofactor:<sesam user id>` | purpose of authenticator app secrets (sesam's) | two-factor sign-in stops working |
 | `_pending` after the session cookie's name; `two_factor_required`, `invalid_code`, `sign_in_expired` | the waiting sign-in and its error codes | the sign-in screen |
 

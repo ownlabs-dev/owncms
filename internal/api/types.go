@@ -60,12 +60,13 @@ func (s *Server) updateType(w http.ResponseWriter, r *http.Request) {
 		Name        *string         `json:"name"`
 		Description *string         `json:"description"`
 		Schema      json.RawMessage `json:"schema"`
+		Confirm     bool            `json:"confirm"`
 	}
-	if !decodeJSON(w, r, &body, `{"version": 3, "name": "…", "schema": {"fields": […]}}`) {
+	if !decodeJSON(w, r, &body, `{"version": 3, "name": "…", "schema": {"fields": […]}, "confirm": false}`) {
 		return
 	}
 	v, err := s.Control.UpdateContentType(r.Context(), actorOf(r), r.PathValue("site"), r.PathValue("key"), control.ContentTypeChange{
-		Version: body.Version, Name: body.Name, Description: body.Description, Schema: body.Schema})
+		Version: body.Version, Name: body.Name, Description: body.Description, Schema: body.Schema, Confirm: body.Confirm})
 	answer(w, http.StatusOK, v, err)
 }
 

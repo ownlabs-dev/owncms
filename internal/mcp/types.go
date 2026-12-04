@@ -51,6 +51,7 @@ type updateTypeInput struct {
 	Name        *string        `json:"name,omitempty" jsonschema:"new name; leave out to keep it"`
 	Description *string        `json:"description,omitempty" jsonschema:"new description; leave out to keep it"`
 	Schema      *schema.Schema `json:"schema,omitempty" jsonschema:"the complete new fields and block types; leave out to keep them"`
+	Confirm     bool           `json:"confirm,omitempty" jsonschema:"set only after the user agreed that values of existing entries are removed (the first attempt says which)"`
 }
 
 type deleteTypeInput struct {
@@ -122,7 +123,7 @@ func addTypeTools(s *sdk.Server, svc *control.Service) {
 			}
 		}
 		v, err := svc.UpdateContentType(ctx, c.actor, in.Site, in.Type, control.ContentTypeChange{Version: in.Version,
-			Name: in.Name, Description: in.Description, Schema: raw})
+			Name: in.Name, Description: in.Description, Schema: raw, Confirm: in.Confirm})
 		return typeOf(v), err
 	})
 

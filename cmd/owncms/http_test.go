@@ -137,6 +137,31 @@ func TestHTTP(t *testing.T) {
 			t.Fatalf("entry schema over the API: %d %s", code, body)
 		}
 
+		// Entries through MCP: a reason is required; values follow the
+		// entry schema.
+		noReason := `{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"create_entry","arguments":{"site":"company-blog","type":"post","values":{"title":{"en":"Hello"}}}}}`
+		if code, body := do(http.DefaultClient, "POST", "/api/mcp", noReason, mcpHeaders); code != 200 || !strings.Contains(body, `"isError":true`) || !strings.Contains(body, "reason") {
+			t.Fatalf("mcp create_entry without reason: %d %s", code, body)
+		}
+		centry := `{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"create_entry","arguments":{"site":"company-blog","type":"post",` +
+			`"values":{"title":{"en":"Hello world","de":"Hallo Welt"},"sections":[{"type":"hero","fields":{"heading":"Hi"}}]},"reason":"first post"}}}`
+		if code, body := do(http.DefaultClient, "POST", "/api/mcp", centry, mcpHeaders); code != 200 || strings.Contains(body, `"isError":true`) || !strings.Contains(body, `"slug":"hallo-welt"`) {
+			t.Fatalf("mcp create_entry: %d %s", code, body)
+		}
+		pub := `{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"publish_entry","arguments":{"site":"company-blog","entry":"post/hallo-welt","reason":"the user asked"}}}`
+		if code, body := do(http.DefaultClient, "POST", "/api/mcp", pub, mcpHeaders); code != 200 || !strings.Contains(body, `"status":"published"`) {
+			t.Fatalf("mcp publish_entry: %d %s", code, body)
+		}
+		if code, body := do(browser, "PATCH", "/api/sites/company-blog/entries/post%2Fhallo-welt", `{"values":{"title":{"de":"Hallo, Welt"}}}`, csrf); code != 200 || !strings.Contains(body, `"status":"changed"`) || !strings.Contains(body, `"updated_by":"ada@example.com"`) {
+			t.Fatalf("change over the API: %d %s", code, body)
+		}
+		if code, body := do(browser, "GET", "/api/sites/company-blog/types/post/entries", "", nil); code != 200 || !strings.Contains(body, `"total":1`) {
+			t.Fatalf("list over the API: %d %s", code, body)
+		}
+		if code, body := do(browser, "POST", "/api/sites/company-blog/entries/post%2Fhallo-welt/unpublish", "", csrf); code != 200 || !strings.Contains(body, `"status":"draft"`) {
+			t.Fatalf("unpublish over the API: %d %s", code, body)
+		}
+
 		if code, _ := do(browser, "DELETE", "/api/sites/company-blog", `{"confirm":"Company blog"}`, csrf); code != 204 {
 			t.Fatalf("delete site: %d", code)
 		}

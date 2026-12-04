@@ -66,6 +66,29 @@ type contentTypeRow struct {
 	UpdatedAt   time.Time
 }
 
+// entryRow is an entry of a content type. Draft holds the values being
+// worked on, Published the values visitors read (nil: not published), both
+// as JSON of the values internal/schema checks. Slug is unique per content
+// type among entries that are not deleted. DeletedAt puts it in the bin
+// (soft delete); Archived hides it from lists without deleting it.
+// CreatedBy and UpdatedBy name the actor as the activity log does.
+type entryRow struct {
+	ID          string
+	Version     int64  `db:",version"`
+	SiteID      string `db:",ref=sites,cascade,index"`
+	TypeID      string `db:",ref=content_types,cascade"`
+	Slug        string
+	Draft       string
+	Published   *string
+	Archived    bool
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	PublishedAt *time.Time
+	CreatedBy   string
+	UpdatedBy   string
+	DeletedAt   *time.Time `db:",deleted"`
+}
+
 // userSiteRow is a site a user with SitesOnly works on. It goes with the
 // user and with the site.
 type userSiteRow struct {
@@ -107,6 +130,7 @@ type repos struct {
 	sites     *ablage.Repository[siteRow]
 	userSites *ablage.Repository[userSiteRow]
 	types     *ablage.Repository[contentTypeRow]
+	entries   *ablage.Repository[entryRow]
 }
 
 func newRepos(st ablage.Store) (repos, error) {
@@ -129,6 +153,9 @@ func newRepos(st ablage.Store) (repos, error) {
 	add(err)
 	r.types, err = ablage.NewRepository[contentTypeRow](st, "content_types", ablage.WithUniqueIndex("site_id", "key"))
 	add(err)
+	r.entries, err = ablage.NewRepository[entryRow](st, "entries", ablage.WithUniqueIndex("type_id", "slug"),
+		ablage.WithIndex("type_id", "updated_at"))
+	add(err)
 	return r, errors.Join(errs...)
 }
 
@@ -141,6 +168,7 @@ func (r repos) with(tx ablage.Store) repos {
 		sites:     r.sites.With(tx),
 		userSites: r.userSites.With(tx),
 		types:     r.types.With(tx),
+		entries:   r.entries.With(tx),
 	}
 }
 

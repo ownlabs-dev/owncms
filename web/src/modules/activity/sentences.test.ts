@@ -13,6 +13,11 @@ describe('describeActivity', () => {
     ['type.create', 'Blog / Blog post', 'anna added the content type Blog / Blog post'],
     ['type.update', 'Blog / Article', 'anna changed the content type Blog / Article'],
     ['type.delete', 'Blog / Article', 'anna deleted the content type Blog / Article'],
+    ['entry.create', 'Blog / Post / Hello', 'anna wrote Blog / Post / Hello'],
+    ['entry.publish', 'Blog / Post / Hello', 'anna published Blog / Post / Hello'],
+    ['entry.unpublish', 'Blog / Post / Hello', 'anna took Blog / Post / Hello offline'],
+    ['entry.delete', 'Blog / Post / Hello', 'anna moved Blog / Post / Hello to the bin'],
+    ['entry.restore', 'Blog / Post / Hello', 'anna restored Blog / Post / Hello from the bin'],
   ])('describes %s', (action, target, sentence) => {
     expect(describeActivity(entry(action, target))).toBe(sentence)
   })
@@ -129,5 +134,18 @@ describe('content type details', () => {
       'Renamed to Article · New description · Fields changed',
     )
     expect(describeDetail({ action: 'type.delete', detail: 'key post' })).toBe('')
+  })
+})
+
+describe('entry details', () => {
+  it('quotes the reason given', () => {
+    expect(describeDetail({ action: 'entry.update', detail: 'fix a typo' })).toBe('“fix a typo”')
+    expect(describeDetail({ action: 'entry.restore', detail: '' })).toBe('')
+  })
+
+  it('says when a change of fields removed values', () => {
+    expect(describeDetail({ action: 'type.update', detail: 'fields, values removed from 3 entries' })).toBe(
+      'Fields changed · Values removed from 3 entries',
+    )
   })
 })

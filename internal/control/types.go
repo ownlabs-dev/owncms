@@ -53,12 +53,19 @@ type NewContentType struct {
 
 // ContentTypeChange changes a content type; nil fields stay as they are.
 // Version is the version the change was made on (0: whatever is current).
+// A new schema that would drop values of existing entries is refused with
+// the code CodeAffectsEntries unless Confirm is set.
 type ContentTypeChange struct {
 	Version     int64
 	Name        *string
 	Description *string
 	Schema      []byte
+	Confirm     bool
 }
+
+// CodeAffectsEntries: a change of a content type's fields would remove
+// values of existing entries; repeat it with confirm (Error.Code).
+const CodeAffectsEntries = "affects_entries"
 
 var errTypeNotFound = errorf(NotFound, "content type not found")
 
@@ -217,8 +224,9 @@ func (s *Service) CreateContentType(ctx context.Context, a Actor, siteRef string
 }
 
 // UpdateContentType changes a content type's name, description or schema.
-// Admins who see the site may. Once entries exist, changing a schema in a
-// way that affects them will ask for a confirmation (#6).
+// Admins who see the site may. A new schema is checked against every entry
+// of the type (also those in the bin, draft and published values): values
+// that no longer fit would be removed, which needs Confirm.
 func (s *Service) UpdateContentType(ctx context.Context, a Actor, siteRef, key string, c ContentTypeChange) (ContentType, error) {
 	site, cur, err := s.contentType(ctx, a, siteRef, key)
 	if err != nil {
@@ -256,7 +264,23 @@ func (s *Service) UpdateContentType(ctx context.Context, a Actor, siteRef, key s
 			changed = append(changed, "fields")
 		}
 	}
-	t, err := s.store.UpdateContentType(ctx, next)
+	var fitted []store.Entry
+	if next.Schema != cur.Schema {
+		var affected []string
+		fitted, affected, err = s.fitEntries(ctx, site, next)
+		if err != nil {
+			return ContentType{}, err
+		}
+		if len(fitted) > 0 && !c.Confirm {
+			return ContentType{}, &Error{Kind: Conflict, Code: CodeAffectsEntries, Msg: fmt.Sprintf(
+				"this change removes values from %d %s (%s); repeat it with confirm to change them",
+				len(fitted), plural(len(fitted), "entry", "entries"), strings.Join(affected, ", "))}
+		}
+		if len(fitted) > 0 {
+			changed = append(changed, fmt.Sprintf("values removed from %d %s", len(fitted), plural(len(fitted), "entry", "entries")))
+		}
+	}
+	t, err := s.store.UpdateContentTypeAndEntries(ctx, next, fitted)
 	if err != nil {
 		return ContentType{}, storeError(err)
 	}
@@ -266,8 +290,57 @@ func (s *Service) UpdateContentType(ctx context.Context, a Actor, siteRef, key s
 	return typeView(site, t)
 }
 
-// DeleteContentType removes a content type; confirm repeats its name or
-// key. Admins who see the site may.
+// fitEntries fits the values of every entry of a content type to its new
+// schema: it returns the entries that change, with their values pruned,
+// and what is removed (at most a few, for the message).
+func (s *Service) fitEntries(ctx context.Context, site store.Site, t store.ContentType) ([]store.Entry, []string, error) {
+	var sc schema.Schema
+	if err := json.Unmarshal([]byte(t.Schema), &sc); err != nil {
+		return nil, nil, newError(Internal, err)
+	}
+	list, err := s.store.AllEntries(ctx, t.ID)
+	if err != nil {
+		return nil, nil, storeError(err)
+	}
+	var out []store.Entry
+	var what []string
+	c := check(site, false)
+	for _, e := range list {
+		changed := false
+		for _, raw := range []*string{&e.Draft, &e.Published} {
+			if *raw == "" {
+				continue
+			}
+			kept, dropped := sc.Prune(decodeValues(*raw), c)
+			if len(dropped) == 0 {
+				continue
+			}
+			changed = true
+			for _, d := range dropped {
+				if !slices.Contains(what, d) && len(what) < 5 {
+					what = append(what, d)
+				}
+			}
+			if *raw, err = encodeValues(kept); err != nil {
+				return nil, nil, err
+			}
+		}
+		if changed {
+			out = append(out, e)
+		}
+	}
+	return out, what, nil
+}
+
+func plural(n int, one, many string) string {
+	if n == 1 {
+		return one
+	}
+	return many
+}
+
+// DeleteContentType removes a content type with all its entries; confirm
+// repeats its name or key. Admins who see the site may.
 func (s *Service) DeleteContentType(ctx context.Context, a Actor, siteRef, key, confirm string) error {
 	site, t, err := s.contentType(ctx, a, siteRef, key)
 	if err != nil {
