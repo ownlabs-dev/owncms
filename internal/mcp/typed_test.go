@@ -144,7 +144,7 @@ func TestTypedTools(t *testing.T) {
 	for range 20 {
 		f.call(write, listTools)
 	}
-	if per := time.Since(start) / 20; per > 250*time.Millisecond {
+	if per := time.Since(start) / 20; per > 250*time.Millisecond && !raceOn {
 		t.Errorf("tools/list takes %v per request", per)
 	} else {
 		t.Logf("tools/list: %v per request", per)
