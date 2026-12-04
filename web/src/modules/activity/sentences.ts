@@ -47,6 +47,14 @@ function fileKind(type: string): string {
   return 'File'
 }
 
+// Where a place keeps files, as the server writes it: "S3 bucket media/site at https://…" or
+// "SFTP user@host in folder".
+function describeStorage(detail: string): string {
+  if (detail.startsWith('S3 bucket ')) return `Object storage: bucket ${detail.slice('S3 bucket '.length)}`
+  if (detail.startsWith('SFTP ')) return `Server over SFTP: ${detail.slice('SFTP '.length)}`
+  return capitalize(detail)
+}
+
 export function describeDetail({ action, detail }: Pick<Activity, 'action' | 'detail'>): string {
   if (!detail) return ''
   switch (action) {
@@ -92,6 +100,9 @@ export function describeDetail({ action, detail }: Pick<Activity, 'action' | 'de
       if (detail === 'read') return 'Reads what is published'
       if (detail === 'preview') return 'Also reads drafts, for previews'
       return capitalize(detail)
+    case 'storage.create':
+    case 'storage.update':
+      return describeStorage(detail)
     case 'medium.upload': {
       // "<type>, <size>", such as "image/png, 820 KB".
       const [type, size] = detail.split(', ')
@@ -174,6 +185,14 @@ export function describeActivity({ actor, action, target }: Entry): string {
       return about(target, (t) => `${who} changed ${t}`, `${who} changed an image or file`)
     case 'medium.delete':
       return about(target, (t) => `${who} deleted ${t}`, `${who} deleted an image or file`)
+    case 'storage.create':
+      return about(target, (t) => `${who} added the place ${t} for images and files`, `${who} added a place for images and files`)
+    case 'storage.update':
+      return about(target, (t) => `${who} changed the place ${t} for images and files`, `${who} changed a place for images and files`)
+    case 'storage.use':
+      return about(target, (t) => `${who} chose ${t} for new images and files`, `${who} chose where new images and files go`)
+    case 'storage.delete':
+      return about(target, (t) => `${who} removed the place ${t} for images and files`, `${who} removed a place for images and files`)
     case 'type.create':
       return about(target, (t) => `${who} added the content type ${t}`, `${who} added a content type`)
     case 'type.update':

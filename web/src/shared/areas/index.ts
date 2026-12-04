@@ -4,6 +4,7 @@ export const AREA = {
   activity: 'Activity',
   people: 'People',
   sites: 'Sites',
+  storage: 'Storage',
   tokens: 'Access tokens',
 } as const
 
@@ -13,5 +14,6 @@ export const ADD = {
   entry: 'Write a new entry',
   person: 'Add person',
   site: 'Add site',
+  storage: 'Add a place',
   token: 'Add access token',
 } as const

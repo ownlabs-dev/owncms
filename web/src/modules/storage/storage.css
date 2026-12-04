@@ -1,0 +1,15 @@
+/* Where a place keeps its files can be a long address. */
+.storage-where {
+  overflow-wrap: anywhere;
+}
+
+/* Keys are pasted as they are: a fixed-width font. */
+.storage-key {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8125rem;
+  min-height: 4.5rem;
+}
+
+.storage-form {
+  max-width: 40rem;
+}
