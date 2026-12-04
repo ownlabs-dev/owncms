@@ -1,0 +1,18 @@
+.start-text {
+  max-width: 40rem;
+  margin: 0 0 1rem;
+}
+
+.start-steps,
+.start-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 40rem;
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.start-steps code {
+  overflow-wrap: anywhere;
+}

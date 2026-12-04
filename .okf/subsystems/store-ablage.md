@@ -1,0 +1,42 @@
+---
+type: Subsystem
+title: Store
+description: The data in typed ablage repositories on SQLite or Postgres, with sesam's tables in the same store.
+tags: [store, database]
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
+sources:
+  - id: store-go
+    resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/store/store.go
+    title: internal/store/store.go
+  - id: repos-go
+    resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/store/repos.go
+    title: internal/store/repos.go
+---
+
+# Opening
+
+`OpenSQLite` creates `<data>/owncms.db` with mode 0600, WAL, foreign keys
+and immediate transactions, and one connection. `OpenPostgres` connects to
+the URL from `-database` with up to 10 connections. Both migrate at start;
+`New` takes any ablage store (memory in tests).[^store-go]
+
+# Tables
+
+| Table | Rows |
+|-------|------|
+| `users` | people who sign in: address, role, their sesam user |
+| `tokens` | access tokens as SHA-256, access, expiry, last use |
+| `activity` | the activity log, numbered by `seq` |
+| `auth_*` | sesam's: users, sessions, accounts, verifications, attempt counters |
+
+[^repos-go]
+
+# Rules
+
+Schema changes are changes to the row structs; ablage only adds tables,
+fields and indexes. No joins: batch-load related rows. Inside a transaction
+only the repositories bound to it are used. See
+[SQLite and Postgres from the start](/decisions/sqlite-and-postgres.md).
+
+[^store-go]: internal/store/store.go
+[^repos-go]: internal/store/repos.go

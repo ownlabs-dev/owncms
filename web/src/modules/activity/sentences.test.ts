@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest'
+import { describeActivity, describeActor, describeDetail, nextLimit } from './sentences.ts'
+
+const entry = (action: string, target = '') => ({ actor: 'anna', action, target })
+
+describe('describeActivity', () => {
+  it.each([
+    ['setup', 'anna@example.com', 'anna set up OwnCMS'],
+    ['token.create', 'Claude', 'anna added the access token Claude'],
+    ['token.delete', 'Claude', 'anna deleted the access token Claude'],
+    ['user.password', 'anna@example.com', 'anna changed their password'],
+    ['user.password-reset', 'max@example.com', 'A new password was set for max@example.com'],
+  ])('describes %s', (action, target, sentence) => {
+    expect(describeActivity(entry(action, target))).toBe(sentence)
+  })
+
+  it('falls back to a neutral sentence for unknown actions', () => {
+    expect(describeActivity(entry('something.new', 'blog'))).toBe('anna made a change to blog')
+    expect(describeActivity(entry('something.new'))).toBe('anna made a change')
+  })
+
+  it('copes with a missing target and a missing actor', () => {
+    expect(describeActivity(entry('token.create'))).toBe('anna added an access token')
+    expect(describeActivity({ actor: '', action: 'token.create', target: '' })).toBe('Someone added an access token')
+  })
+})
+
+describe('describeActor', () => {
+  it('names the person, the assistant they let act, and OwnCMS itself', () => {
+    expect(describeActor('anna@example.com')).toBe('anna@example.com')
+    expect(describeActor('anna@example.com via token Claude')).toBe('anna@example.com through Claude')
+    expect(describeActor('system')).toBe('OwnCMS')
+    expect(describeActor('')).toBe('Someone')
+  })
+})
+
+describe('describeDetail', () => {
+  it.each([
+    ['setup', 'first admin created', ''],
+    ['token.create', 'write access, expires after 90 days', 'Read and change · Stops working after 90 days'],
+    ['token.create', 'read access, never expires', 'Read only · Never expires'],
+    ['user.password-reset', 'on the command line', 'On the server itself'],
+    ['unknown.action', 'raw', 'raw'],
+  ])('%s %s', (action, detail, want) => {
+    expect(describeDetail({ action, detail })).toBe(want)
+  })
+})
+
+describe('nextLimit', () => {
+  it('steps from 50 to 100 to 200 and then stops', () => {
+    expect(nextLimit(50)).toBe(100)
+    expect(nextLimit(100)).toBe(200)
+    expect(nextLimit(200)).toBeNull()
+  })
+})

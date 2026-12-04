@@ -1,0 +1,30 @@
+---
+type: Concept
+title: Stored-format names
+description: Names that are part of stored data, cookies or clients' configuration and must never change once released.
+tags: [compatibility, stored-format]
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
+sources:
+  - id: api-go
+    resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/api/api.go
+    title: internal/api/api.go
+  - id: tokens-go
+    resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/control/tokens.go
+    title: internal/control/tokens.go
+---
+
+# Frozen once released
+
+| Name | Where | Breaks if changed |
+|------|-------|-------------------|
+| `ocm_` | prefix of access tokens | every token in use; secret scanners |
+| `owncms_session`, `__Host-owncms_session` | session cookie | everyone is signed out |
+| `X-Owncms-Request`, `X-Owncms-Build` | request and answer headers | the web interface and scripts |
+| `owncms:sign-in:`, `owncms:setup:`, `owncms:change:` | keys of attempt counters | running limits start over |
+| table and field names in `internal/store/repos.go` | the database | existing data (ablage only adds) |
+| purpose strings of sealed secrets | panzerschrank | sealed values can no longer be opened |
+
+Purpose strings are added here when the first secret is sealed.[^api-go] [^tokens-go]
+
+[^api-go]: internal/api/api.go
+[^tokens-go]: internal/control/tokens.go

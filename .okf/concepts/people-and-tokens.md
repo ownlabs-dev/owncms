@@ -1,0 +1,51 @@
+---
+type: Concept
+title: People, roles, the setup code and access tokens
+description: Who signs in, how the first admin is made, and how AI programs get access with an access token.
+tags: [sign-in, tokens, permissions]
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
+sources:
+  - id: auth-go
+    resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/control/auth.go
+    title: internal/control/auth.go
+  - id: tokens-go
+    resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/control/tokens.go
+    title: internal/control/tokens.go
+  - id: users-go
+    resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/store/users.go
+    title: internal/store/users.go
+---
+
+# People
+
+A person who signs in is a row in `users` (address, role `admin` or
+`editor`) pointing at a sesam user, which holds the password hash and the
+sessions. Sessions end after 3 days without use and after 30 days in any
+case.[^auth-go] [^users-go]
+
+# The setup code
+
+While nobody can sign in, `owncms serve` prints a one-time setup code to
+its log. The first admin is created at `/admin/` with that code, so a fresh
+instance that is reachable from the internet cannot be taken over by whoever
+finds it first. `owncms admin reset-password <email>` sets a new password on
+the server's command line.[^auth-go]
+
+# Attempt limits
+
+Wrong passwords are counted per address and client (5 in 15 minutes), per
+address (50) and per client (20, after which only wrong attempts are
+refused), in sesam's counters, so they survive a restart.[^auth-go]
+
+# Access tokens
+
+`ocm_` and 43 random characters; only the SHA-256 is stored and the token
+is shown once. A token acts as its person (see
+[Access tokens act with their person's rights](/decisions/tokens-act-as-person.md)),
+with access `write` or `read` and an optional expiry of 1 to 3650 days. It
+works as `Authorization: Bearer` on `/api/...` and on `/api/mcp`. Tokens
+are made and revoked only with a password session.[^tokens-go]
+
+[^auth-go]: internal/control/auth.go
+[^tokens-go]: internal/control/tokens.go
+[^users-go]: internal/store/users.go
