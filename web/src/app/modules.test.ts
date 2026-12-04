@@ -50,6 +50,11 @@ describe('navRows', () => {
     expect(rows[1].href).toBe('#/entries')
   })
 
+  it('leaves out areas without an entry in the sidebar', () => {
+    const account: PanelModule = { id: 'account', label: 'Your account', basePath: '/account', icon, page, hidden: true }
+    expect(navRows([entries, account]).map((row) => row.key)).toEqual(['start', 'entries'])
+  })
+
   it("marks the list of sites only on its own address, not on a site's pages", () => {
     const sites: PanelModule = { id: 'sites', label: 'Sites', basePath: '/sites', icon, page }
     const rows = navRows([sites])

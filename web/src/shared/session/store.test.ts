@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { signInErrorMessage } from './messages.ts'
+import { codeErrorMessage, signInErrorMessage } from './messages.ts'
 import {
   changePassword,
   completeSetup,
@@ -9,11 +9,12 @@ import {
   signOutNow,
   SIGNED_OUT_NOTICE,
   toSessionState,
+  verifySignIn,
 } from './store.ts'
 import type { User } from './types.ts'
-import { request } from '../api/index.ts'
+import { ApiError, request } from '../api/index.ts'
 
-const anna: User = { id: '1', email: 'anna@example.com', role: 'admin', created_at: '2026-01-01T00:00:00Z', all_sites: true, sites: [], password_change: false }
+const anna: User = { id: '1', email: 'anna@example.com', role: 'admin', created_at: '2026-01-01T00:00:00Z', all_sites: true, sites: [], password_change: false, two_factor: false }
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -70,6 +71,22 @@ describe('session', () => {
     expect(getSessionState()).toEqual({ status: 'signedOut', notice: null })
   })
 
+  it('asks for a code after the password when two-factor sign-in is on', async () => {
+    await signOutNow().catch(() => {})
+    const withCode = { ...anna, two_factor: true }
+    const fetch = mockFetch(
+      json({ error: 'Enter the code from your authenticator app or one of your backup codes', code: 'two_factor_required' }, 202),
+      json(withCode),
+    )
+    expect(await signIn('anna@example.com', 'a long password')).toBe('codeNeeded')
+    expect(getSessionState().status).not.toBe('signedIn')
+    await verifySignIn('123456')
+    const [url, init] = call(fetch, 1)
+    expect(url).toBe('/api/session/two-factor')
+    expect(JSON.parse(String(init.body))).toEqual({ code: '123456' })
+    expect(getSessionState()).toEqual({ status: 'signedIn', user: withCode })
+  })
+
   it('signs out with a notice when a request finds the session gone', async () => {
     mockFetch(json(anna), json({ error: 'Sign in first' }, 401))
     await signIn('anna@example.com', 'a long password')
@@ -111,5 +128,12 @@ describe('choosing their own password', () => {
     mockFetch(json({ error: 'choose your own password first', code: 'password_change_required' }, 403))
     await expect(request('/sites')).rejects.toMatchObject({ status: 403 })
     expect(getSessionState()).toMatchObject({ status: 'passwordChange', user: { password_change: true } })
+  })
+})
+
+describe('codeErrorMessage', () => {
+  it('explains a code that did not work and a sign-in that took too long', () => {
+    expect(codeErrorMessage(new ApiError(401, 'the code is wrong', 'invalid_code'))).toMatch(/didn't work/)
+    expect(codeErrorMessage(new ApiError(401, 'too long', 'sign_in_expired'))).toMatch(/took too long/)
   })
 })

@@ -29,6 +29,8 @@ const (
 	Throttled
 	// TooLarge: an upload or a value is over the limit.
 	TooLarge
+	// Unavailable: something OwnCMS depends on cannot be used right now.
+	Unavailable
 )
 
 func (k Kind) String() string {
@@ -47,6 +49,8 @@ func (k Kind) String() string {
 		return "throttled"
 	case TooLarge:
 		return "too large"
+	case Unavailable:
+		return "unavailable"
 	}
 	return "internal"
 }

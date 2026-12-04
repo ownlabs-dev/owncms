@@ -14,6 +14,9 @@ sources:
   - id: people-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/control/people.go
     title: internal/control/people.go
+  - id: twofactor-go
+    resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/control/twofactor.go
+    title: internal/control/twofactor.go
   - id: users-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/store/users.go
     title: internal/store/users.go
@@ -39,6 +42,19 @@ store keeps at least one admin of all sites in the same transaction as the
 change (`keepInstanceAdmin`). Removing a person deletes their tokens
 (cascade) and their sesam user, so sessions end at once. There are no MCP
 tools for people.
+
+# Two-factor sign-in
+
+sesam's `twofactor` plugin (`internal/control/twofactor.go`): after the
+password, `SignIn` returns `*TwoFactorRequired`; the API keeps the waiting
+sign-in in a cookie named like the session cookie plus `_pending` and
+answers 202 with the code `two_factor_required`; `SignInTwoFactor`
+finishes it with a code from the app or a backup code (`invalid_code`,
+`sign_in_expired`). Setting up, turning off and new backup codes need a
+password session; access tokens are not affected. The app secrets are
+sealed with `secret.key` under sesam's purpose `twofactor:<sesam user id>`.
+Recovery: an admin of all sites setting a new password and
+`owncms admin reset-password` turn it off.
 
 # The setup code
 

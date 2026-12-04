@@ -16,7 +16,7 @@ Under **People**, add the person's e-mail address, a password you pass on to the
 ## Changing and removing
 
 - **Role and sites** change at once, also for the AI programs that use their access tokens.
-- **New password:** their sessions end, and at the next sign-in they choose their own password again. Their access tokens keep working; remove those under Access tokens (their own) if they may be known to others.
+- **New password:** their sessions end, their two-factor sign-in is turned off (they may have lost their phone too), and at the next sign-in they choose their own password again. Their access tokens keep working; remove those under Access tokens (their own) if they may be known to others.
 - **Remove:** they are signed out everywhere and their access tokens stop working at once.
 
 You cannot change your own role or remove yourself; ask another administrator. There is always at least one administrator of all sites.

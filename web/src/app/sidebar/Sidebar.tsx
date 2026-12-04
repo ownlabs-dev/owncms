@@ -11,9 +11,9 @@ import { useEffect, useRef, useState, type ReactElement, type ReactNode } from '
 import { siteHref, siteHue, siteInitials, type Site } from '../../modules/sites/index.ts'
 import type { NavRow } from '../../modules/types.ts'
 import { ADD } from '../../shared/areas/index.ts'
-import { hrefWithQuery } from '../../shared/routing/index.ts'
+import { hrefFor, hrefWithQuery } from '../../shared/routing/index.ts'
 import { useSession } from '../../shared/session/index.ts'
-import { ChevronDownIcon, KeyIcon, OverviewIcon, PlusIcon, SignOutIcon } from '../../shared/ui/index.ts'
+import { ChevronDownIcon, KeyIcon, OverviewIcon, PlusIcon, ShieldIcon, SignOutIcon } from '../../shared/ui/index.ts'
 import { BrandMark } from '../Brand.tsx'
 import { accountInitials, ALL } from './selection.ts'
 
@@ -220,6 +220,16 @@ function Column({ column, onChangePassword }: SidebarProps) {
               <KeyIcon />
             </MenuItemIcon>
             Change password
+          </MenuItem>
+          <MenuItem
+            onSelect={() => {
+              window.location.hash = hrefFor('account', 'two-factor')
+            }}
+          >
+            <MenuItemIcon>
+              <ShieldIcon />
+            </MenuItemIcon>
+            Two-factor sign-in
           </MenuItem>
           <MenuSeparator />
           <MenuItem onSelect={signOut}>

@@ -13,6 +13,7 @@ import (
 	"github.com/ownlabs-dev/panzerschrank"
 	"github.com/ownlabs-dev/sesam/v2"
 	"github.com/ownlabs-dev/sesam/v2/plugins/password"
+	"github.com/ownlabs-dev/sesam/v2/plugins/twofactor"
 
 	"github.com/ownlabs-dev/owncms/internal/store"
 )
@@ -43,6 +44,10 @@ type Service struct {
 	signin signin
 	auth   *sesam.Auth
 	pw     *password.Plugin
+	// tf is sesam's two-factor plugin (twofactor.go); it cannot be set up
+	// when twoFactorSetupOff (no secret key, the command line).
+	tf                *twofactor.Plugin
+	twoFactorSetupOff bool
 }
 
 // New returns a Service.
