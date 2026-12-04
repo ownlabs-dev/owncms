@@ -88,6 +88,8 @@ type User struct {
 	// PasswordChange: the password was set by an admin and has to be
 	// changed before anything else.
 	PasswordChange bool `json:"password_change"`
+	// TwoFactor: the person signs in with a code after the password.
+	TwoFactor bool `json:"two_factor"`
 }
 
 // userView is u as callers see it, without its sites (see userViews).
@@ -113,6 +115,9 @@ func (s *Service) userViews(ctx context.Context, list ...store.User) ([]User, er
 		out[i] = userView(u)
 		if v := sites[u.ID]; v != nil {
 			out[i].Sites = v
+		}
+		if out[i].TwoFactor, err = s.twoFactorOn(ctx, u.AuthUserID); err != nil {
+			return nil, err
 		}
 	}
 	return out, nil
@@ -291,7 +296,12 @@ func (s *Service) SignIn(ctx context.Context, c Credentials) (User, string, erro
 	if err != nil {
 		return User{}, "", err
 	}
-	u, err := s.store.UserByAuthUserID(ctx, au.ID)
+	return s.finishSignIn(ctx, au.ID, secret)
+}
+
+// finishSignIn looks up the user of a new session.
+func (s *Service) finishSignIn(ctx context.Context, authUserID, secret string) (User, string, error) {
+	u, err := s.store.UserByAuthUserID(ctx, authUserID)
 	if err != nil {
 		// A sesam user without a user of OwnCMS signs in nowhere.
 		s.endSession(ctx, secret)
@@ -300,7 +310,12 @@ func (s *Service) SignIn(ctx context.Context, c Credentials) (User, string, erro
 		}
 		return User{}, "", storeError(err)
 	}
-	return userView(u), secret, nil
+	v, err := s.userViews(ctx, u)
+	if err != nil {
+		s.endSession(ctx, secret)
+		return User{}, "", err
+	}
+	return v[0], secret, nil
 }
 
 // SessionActor returns the actor of a session cookie value. Using a
@@ -402,9 +417,11 @@ func (s *Service) ChangePassword(ctx context.Context, a Actor, current, next str
 	return nil
 }
 
-// ResetPassword sets a new password for the person with the address and
-// ends all their sessions: local recovery on the server's command line
-// (owncms admin reset-password), never reachable over the network.
+// ResetPassword sets a new password for the person with the address, turns
+// their two-factor sign-in off and ends all their sessions: local recovery
+// on the server's command line (owncms admin reset-password), never
+// reachable over the network. Whoever lost their password may well have
+// lost their phone too.
 func (s *Service) ResetPassword(ctx context.Context, email, password string) error {
 	u, err := s.store.UserByEmail(ctx, email)
 	if err != nil {
@@ -413,13 +430,21 @@ func (s *Service) ResetPassword(ctx context.Context, email, password string) err
 	if err := validatePassword(password); err != nil {
 		return err
 	}
+	off, err := s.turnOffTwoFactor(ctx, u.AuthUserID)
+	if err != nil {
+		return err
+	}
 	if err := s.pw.SetPassword(ctx, u.AuthUserID, password); err != nil {
 		return authError(err)
 	}
 	if err := s.store.SetPasswordAt(ctx, u.ID); err != nil {
 		return storeError(err)
 	}
-	s.record(ctx, System, "user.password-reset", u.Email, "on the command line")
+	detail := "on the command line"
+	if off {
+		detail += "; two-factor sign-in turned off"
+	}
+	s.record(ctx, System, "user.password-reset", u.Email, detail)
 	return nil
 }
 

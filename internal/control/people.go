@@ -171,8 +171,9 @@ func (s *Service) SetPersonAccess(ctx context.Context, a Actor, id string, acc A
 }
 
 // SetPersonPassword gives another person a new password the admin passes
-// on: their sessions end and they change it at the next sign-in. Their
-// access tokens keep working; they or an admin remove them.
+// on: their two-factor sign-in is turned off (someone who needs a new
+// password may have lost their phone too), their sessions end and they
+// change it at the next sign-in. Their access tokens keep working.
 func (s *Service) SetPersonPassword(ctx context.Context, a Actor, id, password string) error {
 	if err := needPeopleManager(a, "setting someone's password"); err != nil {
 		return err
@@ -185,6 +186,10 @@ func (s *Service) SetPersonPassword(ctx context.Context, a Actor, id, password s
 		return storeError(err)
 	}
 	if err := validatePassword(password); err != nil {
+		return err
+	}
+	off, err := s.turnOffTwoFactor(ctx, u.AuthUserID)
+	if err != nil {
 		return err
 	}
 	release, ok := s.passwordCheck()
@@ -202,7 +207,11 @@ func (s *Service) SetPersonPassword(ctx context.Context, a Actor, id, password s
 	if err := s.store.SetPasswordChange(ctx, u.ID, true); err != nil {
 		return storeError(err)
 	}
-	s.record(ctx, a, "user.password-set", u.Email, "")
+	detail := ""
+	if off {
+		detail = "two-factor sign-in turned off"
+	}
+	s.record(ctx, a, "user.password-set", u.Email, detail)
 	return nil
 }
 

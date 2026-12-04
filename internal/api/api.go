@@ -367,6 +367,8 @@ func writeFailure(w http.ResponseWriter, err error) {
 		status = http.StatusTooManyRequests
 	case control.TooLarge:
 		status = http.StatusRequestEntityTooLarge
+	case control.Unavailable:
+		status = http.StatusServiceUnavailable
 	default:
 		slog.Error("request failed", "err", err)
 		writeError(w, status, "something went wrong on the server")
