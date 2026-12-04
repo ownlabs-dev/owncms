@@ -3,7 +3,7 @@ type: Concept
 title: Stored-format names
 description: Names that are part of stored data, cookies or clients' configuration and must never change once released.
 tags: [compatibility, stored-format]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T18:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T19:30:00Z }
 sources:
   - id: api-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/api/api.go
@@ -19,7 +19,8 @@ sources:
 |------|-------|-------------------|
 | `ocm_` | prefix of access tokens | every token in use; secret scanners |
 | `ocmr_`, `ocmp_` | prefixes of a site's read keys and preview keys | every key in use; secret scanners |
-| blob names `sites/<site id>/<random>` in the media storage | depot | media whose rows point at them |
+| blob names `sites/<site id>/<random>` in the media storage, variants `<blob>-w<width>.<ext>` and `<blob>-full.<ext>` | depot | media whose rows point at them; variants are made again |
+| the variant parameters `w` and `format` and the widths in `imaging.Widths` | addresses of images in websites | images in published pages |
 | `/content/<site>/…` (also `media/<id>/<name>` and the members of a medium object), its parameters (`lang`, `sort`, `limit`, `offset`, `filter.<field>`, `resolve`) and the JSON members of its answers | the read API | every website that reads content |
 | `owncms_session`, `__Host-owncms_session` | session cookie | everyone is signed out |
 | `X-Owncms-Request`, `X-Owncms-Build` | request and answer headers | the web interface and scripts |

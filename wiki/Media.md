@@ -21,7 +21,8 @@ the uploading program claims. Web pages and programs are never accepted. A
 file may be up to 50 MB; `-max-upload` changes the limit (see
 [[Reference|Reference]]).
 
-Images get their width and height (not for AVIF yet). The file name is
+Images get their width and height; for photos turned by the camera, as
+they are seen. The file name is
 kept, without folders or characters that don't belong in a name, and gets
 the extension of its kind if it lacks one.
 
@@ -62,14 +63,41 @@ browsers and caches for a year, since a medium's content never changes.
 Nothing in a medium can run in the browser, not even a script inside an
 SVG.
 
+## Sizes and web formats
+
+Websites can ask for an image in the width and format they need, at the
+same address:
+
+| Parameter | Meaning |
+|-----------|---------|
+| `w` | the width in pixels: 320, 640, 960, 1280, 1920 or 2560. An image narrower than that is delivered at its own width, never larger |
+| `format` | `webp`, `avif`, `jpeg` or `png`; `auto` (also when only `w` is given) delivers AVIF or WebP when the browser accepts them, else the image's own format |
+
+```html
+<img src="https://cms.example.com/content/blog/media/06h…/team.jpg?w=960&format=webp"
+     srcset="…?w=640&format=webp 640w, …?w=1280&format=webp 1280w" sizes="100vw" alt="…">
+```
+
+Each size and format is made the first time it is asked for (a large
+photo takes up to about a second, AVIF the longest) and kept for every
+request after; it goes with the medium. Photos are turned the way the
+camera says, and the copies carry no camera data or location (the
+original is delivered as it was uploaded, with whatever data it holds). Images over
+50 million pixels are only delivered as they are. Drawings (SVG) and GIFs
+are always delivered as they are.
+
+## In entries
+
 In the JSON of an entry, a medium field holds an object instead of the id:
 
 ```json
 {"id": "06h…", "url": "https://cms.example.com/content/blog/media/06h…/team.jpg",
  "name": "team.jpg", "type": "image/jpeg", "size": 183204, "width": 1600, "height": 900,
- "alt": "The team in front of the office"}
+ "alt": "The team in front of the office",
+ "srcset": "https://…/team.jpg?w=320&format=webp 320w, …, https://…/team.jpg?w=1920&format=webp 1600w"}
 ```
 
 `alt` is the text in the language asked for with `lang` (or the default
-language), and an object of all languages without `lang`. In Markdown,
+language), and an object of all languages without `lang`. `srcset` lists
+the widths of an image in WebP, ready for `<img srcset>`. In Markdown,
 images are images and other files links.
