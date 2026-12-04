@@ -6,6 +6,7 @@
 
 - [[Getting Started|Getting-Started]]
 - [[Sites|Sites]]
+- [[People|People]]
 - [[AI programs|AI-programs]]
 
 **Running it**
