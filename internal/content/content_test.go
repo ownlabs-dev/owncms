@@ -10,8 +10,10 @@ import (
 	"testing"
 
 	"github.com/ownlabs-dev/ablage/memstore"
+	"github.com/ownlabs-dev/depot/local"
 
 	"github.com/ownlabs-dev/owncms/internal/control"
+	"github.com/ownlabs-dev/owncms/internal/schema"
 	"github.com/ownlabs-dev/owncms/internal/store"
 )
 
@@ -29,7 +31,11 @@ func newFixture(t *testing.T) *fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	svc, err := control.New(ctx, control.Config{Store: st, Version: "test"})
+	media, err := local.New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc, err := control.New(ctx, control.Config{Store: st, Version: "test", Media: media, TempDir: t.TempDir()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -200,5 +206,46 @@ func TestReadAPIKeys(t *testing.T) {
 	}
 	if _, llms := f.get("/content/blog/llms.txt", map[string]string{"Authorization": "Bearer " + preview.Secret}); !strings.Contains(llms, "This is a preview") || !strings.Contains(llms, "[Draft]") {
 		t.Fatalf("preview llms.txt: %s", llms)
+	}
+}
+
+func TestReadAPIMedia(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	svg := `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><script>alert(1)</script></svg>`
+	m, err := f.svc.UploadMedium(ctx, f.admin, "blog", control.NewMedium{Name: "logo.svg", Body: strings.NewReader(svg), Alt: map[string]string{"en": "Our [logo]"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := "/content/blog/media/" + m.ID + "/logo.svg"
+	res, body := f.get(path, nil)
+	if res.StatusCode != 200 || body != svg || res.Header.Get("Content-Type") != "image/svg+xml" ||
+		!strings.Contains(res.Header.Get("Content-Security-Policy"), "sandbox") || res.Header.Get("Cache-Control") != "public, max-age=31536000, immutable" ||
+		res.Header.Get("Content-Disposition") != `inline; filename=logo.svg` {
+		t.Fatalf("medium: %d %v %q", res.StatusCode, res.Header, body)
+	}
+	if res, body := f.get(path, map[string]string{"Range": "bytes=5-8"}); res.StatusCode != 206 || body != svg[5:9] {
+		t.Fatalf("range: %d %q", res.StatusCode, body)
+	}
+	if res, _ := f.get(path, map[string]string{"If-None-Match": res.Header.Get("ETag")}); res.StatusCode != 304 {
+		t.Fatalf("unchanged medium: %d", res.StatusCode)
+	}
+	if res, _ := f.get("/content/blog/media/nope", nil); res.StatusCode != 404 {
+		t.Fatalf("unknown medium: %d", res.StatusCode)
+	}
+
+	// In an entry: an object in JSON, an image in Markdown.
+	pt, _ := f.svc.ContentType(ctx, f.admin, "blog", "person")
+	pt.Schema.Fields = append(pt.Schema.Fields, schema.Field{Key: "photo", Kind: schema.Medium})
+	sc, _ := json.Marshal(pt.Schema)
+	if _, err := f.svc.UpdateContentType(ctx, f.admin, "blog", "person", control.ContentTypeChange{Schema: sc}); err != nil {
+		t.Fatal(err)
+	}
+	f.entry("person", `{"name": "Ada", "photo": "`+m.ID+`"}`, true)
+	if _, body := f.get("/content/blog/person/ada?lang=en", nil); !strings.Contains(body, `"url":"https://cms.example.com`+path+`"`) || !strings.Contains(body, `"alt":"Our [logo]"`) {
+		t.Fatalf("medium in JSON: %s", body)
+	}
+	if _, md := f.get("/content/blog/person/ada.md", nil); !strings.Contains(md, "![Our \\[logo\\]](https://cms.example.com"+path+")") {
+		t.Fatalf("medium in Markdown: %s", md)
 	}
 }

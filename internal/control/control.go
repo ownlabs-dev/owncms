@@ -8,8 +8,10 @@ package control
 import (
 	"context"
 	"log/slog"
+	"net/netip"
 	"time"
 
+	"github.com/ownlabs-dev/depot"
 	"github.com/ownlabs-dev/panzerschrank"
 	"github.com/ownlabs-dev/sesam/v2"
 	"github.com/ownlabs-dev/sesam/v2/plugins/password"
@@ -29,14 +31,28 @@ type Config struct {
 	// Version is the version the binary was built as (main.version); ""
 	// means "dev".
 	Version string
+	// Media keeps the content of media; nil refuses uploads.
+	Media depot.Store
+	// TempDir holds uploads while they are checked ("" is the system's).
+	TempDir string
+	// MaxUpload is the largest file in bytes (0: DefaultMaxUpload).
+	MaxUpload int64
 }
 
 // Service owns every operation of OwnCMS.
 type Service struct {
 	store   *store.Store
 	secrets *panzerschrank.Box
-	now     func() time.Time
-	version string
+
+	// media, tempDir and maxUpload: see Config. fetchAddrOK decides which
+	// addresses media may be fetched from (publicAddr; tests allow their
+	// own server).
+	media       depot.Store
+	tempDir     string
+	maxUpload   int64
+	fetchAddrOK func(netip.Addr) bool
+	now         func() time.Time
+	version     string
 
 	// signin holds the setup code and the slots for password checks
 	// (auth.go); auth and pw are sesam and its password plugin, which keep
@@ -52,7 +68,11 @@ type Service struct {
 
 // New returns a Service.
 func New(ctx context.Context, cfg Config) (*Service, error) {
-	s := &Service{store: cfg.Store, secrets: cfg.Secrets, now: cfg.Now, version: cfg.Version}
+	s := &Service{store: cfg.Store, secrets: cfg.Secrets, now: cfg.Now, version: cfg.Version,
+		media: cfg.Media, tempDir: cfg.TempDir, maxUpload: cfg.MaxUpload, fetchAddrOK: publicAddr}
+	if s.maxUpload <= 0 {
+		s.maxUpload = DefaultMaxUpload
+	}
 	if s.version == "" {
 		s.version = "dev"
 	}

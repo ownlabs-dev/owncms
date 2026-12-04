@@ -74,7 +74,7 @@ func Markdown(t control.ContentTypeInfo, e control.ContentEntry, base string) []
 // long: the field goes into the body, not the front matter.
 func long(f schema.Field) bool {
 	switch f.Kind {
-	case schema.Markdown, schema.Blocks, schema.Reference:
+	case schema.Markdown, schema.Blocks, schema.Reference, schema.Medium:
 		return true
 	case schema.Text:
 		return f.Multiline
@@ -94,6 +94,8 @@ func writeLong(b *strings.Builder, sc schema.Schema, f schema.Field, v any, base
 	case schema.Markdown, schema.Text:
 		s, _ := v.(string)
 		b.WriteString(strings.TrimRight(s, "\n") + "\n")
+	case schema.Medium:
+		b.WriteString(media(v))
 	case schema.Reference:
 		list, isList := v.([]any)
 		if !isList {
@@ -130,6 +132,14 @@ func writeLong(b *strings.Builder, sc schema.Schema, f schema.Field, v any, base
 			for _, bf := range bt.Fields {
 				fv, ok := fields[bf.Key]
 				if !ok {
+					continue
+				}
+				if bf.Kind == schema.Medium {
+					if len(short) > 0 {
+						b.WriteString(strings.Join(short, "") + "\n")
+						short = nil
+					}
+					b.WriteString(media(fv) + "\n")
 					continue
 				}
 				if s, isText := fv.(string); isText && (bf.Kind == schema.Markdown || bf.Multiline) {
@@ -170,4 +180,27 @@ func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
 // linkText escapes what would end a link's text.
 func linkText(s string) string {
 	return strings.NewReplacer(`\`, `\\`, `[`, `\[`, `]`, `\]`).Replace(oneLine(s))
+}
+
+// media writes media as Markdown: images as images, other files as links,
+// one per line.
+func media(v any) string {
+	list, isList := v.([]any)
+	if !isList {
+		list = []any{v}
+	}
+	var b strings.Builder
+	for _, item := range list {
+		m, ok := item.(control.ContentMedium)
+		if !ok {
+			continue
+		}
+		if strings.HasPrefix(m.Type, "image/") {
+			alt, _ := m.Alt.(string)
+			fmt.Fprintf(&b, "![%s](%s)\n", linkText(alt), m.URL)
+		} else {
+			fmt.Fprintf(&b, "[%s](%s)\n", linkText(m.Name), m.URL)
+		}
+	}
+	return b.String()
 }

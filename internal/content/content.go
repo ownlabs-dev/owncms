@@ -10,6 +10,7 @@
 //	GET /content/<site>/<type>             entries (JSON): lang, sort, limit, offset, resolve, filter.<field>
 //	GET /content/<site>/<type>/<slug>      one entry (JSON): lang, resolve
 //	GET /content/<site>/<type>/<slug>.md   one entry as Markdown: lang
+//	GET /content/<site>/media/<id>/<name>  the content of a medium
 //
 // Answers carry an ETag and are answered 304 when it still matches. Public
 // content may be kept by browsers and shared caches for cacheSeconds, read
@@ -23,12 +24,14 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log/slog"
 	"mime"
 	"net/http"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/ownlabs-dev/owncms/internal/control"
 	"github.com/ownlabs-dev/owncms/internal/schema"
@@ -63,6 +66,8 @@ func Handler(svc *control.Service, baseURL func(*http.Request) string) http.Hand
 	mux.HandleFunc("GET /content/{site}/llms.txt", s.llms)
 	mux.HandleFunc("GET /content/{site}/{type}", s.list)
 	mux.HandleFunc("GET /content/{site}/{type}/{slug}", s.entry)
+	mux.HandleFunc("GET /content/{site}/media/{id}", s.medium)
+	mux.HandleFunc("GET /content/{site}/media/{id}/{name}", s.medium)
 	mux.HandleFunc("/content/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "nothing here; the content of a site is at /content/<site>")
 	})
@@ -135,6 +140,7 @@ func (s *server) list(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	call(w, r, func(k string) {
+		q.Base = s.base(r)
 		v, err := s.svc.ContentEntries(r.Context(), r.PathValue("site"), k, r.PathValue("type"), q)
 		if err != nil {
 			writeFailure(w, err)
@@ -159,6 +165,7 @@ func (s *server) entry(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	call(w, r, func(k string) {
+		q.Base = s.base(r)
 		v, err := s.svc.ContentEntry(r.Context(), r.PathValue("site"), k, r.PathValue("type"), slug, q)
 		if err != nil {
 			writeFailure(w, err)
@@ -212,7 +219,7 @@ func (s *server) markdown(w http.ResponseWriter, r *http.Request, slug string) {
 				refs = append(refs, f.Key)
 			}
 		}
-		e, err := s.svc.ContentEntry(ctx, site.Key, k, t.Key, slug, control.ContentQuery{Language: lang, Resolve: refs})
+		e, err := s.svc.ContentEntry(ctx, site.Key, k, t.Key, slug, control.ContentQuery{Language: lang, Resolve: refs, Base: s.base(r)})
 		if err != nil {
 			writeFailure(w, err)
 			return
@@ -237,8 +244,49 @@ func (s *server) llms(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+func (s *server) base(r *http.Request) string { return strings.TrimRight(s.baseURL(r), "/") }
+
 func (s *server) siteURL(r *http.Request, site string) string {
-	return strings.TrimRight(s.baseURL(r), "/") + "/content/" + site
+	return s.base(r) + "/content/" + site
+}
+
+// medium delivers a medium's content. Its address has the medium's id,
+// whose content never changes, so it may be kept for long; the name after
+// it is only for people and downloads.
+func (s *server) medium(w http.ResponseWriter, r *http.Request) {
+	if !onlyParams(w, r) {
+		return
+	}
+	call(w, r, func(k string) {
+		m, f, err := s.svc.ContentMediumFile(r.Context(), r.PathValue("site"), k, r.PathValue("id"))
+		if err != nil {
+			writeFailure(w, err)
+			return
+		}
+		defer f.Close()
+		ServeMedium(w, r, m, f, k == "")
+	})
+}
+
+// ServeMedium writes a medium's content with its type, ETag and ranges.
+// Its content may not run anything, even an SVG opened on its own.
+// public: anyone may read it, so shared caches may keep it.
+func ServeMedium(w http.ResponseWriter, r *http.Request, m control.Medium, f io.ReadSeeker, public bool) {
+	h := w.Header()
+	h.Set("Content-Type", m.Type)
+	h.Set("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox")
+	h.Set("ETag", `"`+m.Hash+`"`)
+	disposition := "inline"
+	if control.Attachment(m.Type) {
+		disposition = "attachment"
+	}
+	h.Set("Content-Disposition", mime.FormatMediaType(disposition, map[string]string{"filename": m.Name}))
+	if public {
+		h.Set("Cache-Control", "public, max-age=31536000, immutable")
+	} else {
+		h.Set("Cache-Control", "private, max-age=31536000, immutable")
+	}
+	http.ServeContent(w, r, "", time.Time{}, f)
 }
 
 // LLMs writes the llms.txt of a site (https://llmstxt.org): what the site
