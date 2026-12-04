@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   addLanguage,
+  contentAddress,
+  keyKindLabel,
+  keyNameProblem,
+  overviewAddress,
   keyFromName,
   keyProblem,
   languageName,
@@ -77,5 +81,23 @@ describe('tiles', () => {
     expect(siteKeyFromSegments(['sites', 'Blog', 'settings'])).toBe('blog')
     expect(siteKeyFromSegments(['sites'])).toBeNull()
     expect(siteKeyFromSegments(['tokens'])).toBeNull()
+  })
+})
+
+describe('website keys', () => {
+  it('shows where the content is read', () => {
+    expect(contentAddress('https://cms.example.com/', 'blog')).toBe('https://cms.example.com/content/blog')
+    expect(overviewAddress('https://cms.example.com', 'blog')).toBe('https://cms.example.com/content/blog/llms.txt')
+  })
+
+  it('names the kinds of keys', () => {
+    expect(keyKindLabel('read')).toBe('Reads what is published')
+    expect(keyKindLabel('preview')).toBe('Also reads drafts, for previews')
+  })
+
+  it('checks the name', () => {
+    expect(keyNameProblem('  ')).toBe('Enter the name of the website that uses the key.')
+    expect(keyNameProblem('x'.repeat(101))).toBe('The name can have at most 100 characters.')
+    expect(keyNameProblem('Website')).toBeNull()
   })
 })

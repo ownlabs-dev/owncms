@@ -104,3 +104,28 @@
   flex-direction: column;
   gap: 0.75rem;
 }
+
+.content-addresses {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.content-address {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+.content-address .inline-text-label,
+.content-address p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.content-address code {
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+}
