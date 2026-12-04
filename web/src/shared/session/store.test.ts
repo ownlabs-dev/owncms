@@ -13,7 +13,7 @@ import {
 import type { User } from './types.ts'
 import { request } from '../api/index.ts'
 
-const anna: User = { id: '1', email: 'anna@example.com', role: 'admin', created_at: '2026-01-01T00:00:00Z', all_sites: true, sites: [] }
+const anna: User = { id: '1', email: 'anna@example.com', role: 'admin', created_at: '2026-01-01T00:00:00Z', all_sites: true, sites: [], password_change: false }
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -95,5 +95,21 @@ describe('signInErrorMessage', () => {
     mockFetch(json({ error: 'wrong' }, 401))
     const error = await signIn('a@b.c', 'x').catch((e: unknown) => e)
     expect(signInErrorMessage(error)).toMatch(/don't match/)
+  })
+})
+
+describe('choosing their own password', () => {
+  it('goes to that step first when an administrator set the password', () => {
+    const given = { ...anna, password_change: true }
+    expect(toSessionState({ setup_required: false, user: given, version: '1' })).toEqual({ status: 'passwordChange', user: given })
+  })
+
+  it('goes there too when the server refuses a request for it', async () => {
+    mockFetch(json({ setup_required: false, user: anna, version: '1' }))
+    await loadSession()
+    expect(getSessionState()).toMatchObject({ status: 'signedIn' })
+    mockFetch(json({ error: 'choose your own password first', code: 'password_change_required' }, 403))
+    await expect(request('/sites')).rejects.toMatchObject({ status: 403 })
+    expect(getSessionState()).toMatchObject({ status: 'passwordChange', user: { password_change: true } })
   })
 })

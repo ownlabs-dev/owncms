@@ -1,4 +1,4 @@
-import { ApiError, errorMessage, request, setUnauthorizedHandler } from '../api/index.ts'
+import { ApiError, errorMessage, request, setPasswordChangeHandler, setUnauthorizedHandler } from '../api/index.ts'
 import type { SessionInfo, User } from './types.ts'
 
 export type SessionState =
@@ -7,6 +7,8 @@ export type SessionState =
   | { status: 'setup' }
   | { status: 'signedOut'; notice: string | null }
   | { status: 'signedIn'; user: User }
+  // Signed in with a password an administrator set: nothing but choosing their own works until then.
+  | { status: 'passwordChange'; user: User }
 
 export const SIGNED_OUT_NOTICE = 'You were signed out. Sign in again to continue where you left off.'
 export const PASSWORD_CHANGED_NOTICE = 'Your password was changed. Sign in with the new one.'
@@ -30,8 +32,13 @@ export function subscribeSession(listener: () => void) {
   }
 }
 
+// Where a signed-in person goes: the app, or first the step that chooses their own password.
+export function signedIn(user: User): SessionState {
+  return user.password_change ? { status: 'passwordChange', user } : { status: 'signedIn', user }
+}
+
 export function toSessionState(info: SessionInfo, notice: string | null = null): SessionState {
-  if (info.user) return { status: 'signedIn', user: info.user }
+  if (info.user) return signedIn(info.user)
   if (info.setup_required) return { status: 'setup' }
   return { status: 'signedOut', notice }
 }
@@ -49,13 +56,13 @@ export async function loadSession(notice: string | null = null): Promise<void> {
 
 export async function signIn(email: string, password: string): Promise<void> {
   const user = await request<User>('/session', { method: 'POST', body: { email, password }, silentUnauthorized: true })
-  update({ status: 'signedIn', user })
+  update(signedIn(user))
 }
 
 // Creates the first admin with the one-time code from the server's log and signs them in.
 export async function completeSetup(code: string, email: string, password: string): Promise<void> {
   const user = await request<User>('/setup', { method: 'POST', body: { code, email, password }, silentUnauthorized: true })
-  update({ status: 'signedIn', user })
+  update(signedIn(user))
 }
 
 export async function signOutNow(): Promise<void> {
@@ -64,7 +71,7 @@ export async function signOutNow(): Promise<void> {
 }
 
 export function endSession() {
-  if (state.status !== 'signedIn') return
+  if (state.status !== 'signedIn' && state.status !== 'passwordChange') return
   update({ status: 'signedOut', notice: SIGNED_OUT_NOTICE })
 }
 
@@ -85,4 +92,12 @@ export async function changePassword(current: string, next: string): Promise<voi
   }
 }
 
+// A request was refused because the password an administrator set must be changed first (they set a new
+// one while this page was open): go to that step.
+export function requirePasswordChange() {
+  if (state.status !== 'signedIn') return
+  update({ status: 'passwordChange', user: { ...state.user, password_change: true } })
+}
+
 setUnauthorizedHandler(endSession)
+setPasswordChangeHandler(requirePasswordChange)
