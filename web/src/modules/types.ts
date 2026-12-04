@@ -24,6 +24,8 @@ export type PanelModule = {
   adminOnly?: boolean
   // Only for administrators of all sites (it concerns the whole instance, like the activity log).
   allSitesOnly?: boolean
+  // Opened from elsewhere (the account menu), with no entry in the sidebar.
+  hidden?: boolean
   // Loads the page on demand, so its code stays out of the first download:
   // `() => import('./TokensPage.tsx').then((page) => page.TokensPage)`.
   page: () => Promise<ComponentType<ModuleProps>>

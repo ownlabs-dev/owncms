@@ -42,7 +42,15 @@ export function describeDetail({ action, detail }: Pick<Activity, 'action' | 'de
     case 'setup':
       return ''
     case 'user.password-reset':
-      return detail === 'on the command line' ? 'On the server itself' : capitalize(detail)
+    case 'user.password-set':
+      return detail
+        .split('; ')
+        .map((part) => {
+          if (part === 'on the command line') return 'On the server itself'
+          if (part === 'two-factor sign-in turned off') return 'The code from an app is no longer asked for'
+          return capitalize(part)
+        })
+        .join(' · ')
     case 'token.create':
       return detail
         .replace(/^read access/, 'Read only')
@@ -95,6 +103,12 @@ export function describeActivity({ actor, action, target }: Entry): string {
       return about(target, (t) => `${who} set a new password for ${t}`, `${who} set a new password for someone`)
     case 'user.delete':
       return about(target, (t) => `${who} removed ${t}`, `${who} removed someone`)
+    case 'user.two-factor-on':
+      return `${who} turned on two-factor sign-in`
+    case 'user.two-factor-off':
+      return `${who} turned off two-factor sign-in`
+    case 'user.backup-codes':
+      return `${who} made new backup codes`
     case 'site.create':
       return about(target, (t) => `${who} added the site ${t}`, `${who} added a site`)
     case 'site.update':

@@ -97,3 +97,24 @@ describe('people', () => {
     expect(describeDetail({ action, detail })).toBe(want)
   })
 })
+
+describe('two-factor sign-in', () => {
+  it.each([
+    ['user.two-factor-on', 'anna turned on two-factor sign-in'],
+    ['user.two-factor-off', 'anna turned off two-factor sign-in'],
+    ['user.backup-codes', 'anna made new backup codes'],
+  ])('describes %s', (action, sentence) => {
+    expect(describeActivity(entry(action, 'anna@example.com'))).toBe(sentence)
+  })
+
+  it.each([
+    ['user.password-set', 'two-factor sign-in turned off', 'The code from an app is no longer asked for'],
+    [
+      'user.password-reset',
+      'on the command line; two-factor sign-in turned off',
+      'On the server itself · The code from an app is no longer asked for',
+    ],
+  ])('%s %s', (action, detail, want) => {
+    expect(describeDetail({ action, detail })).toBe(want)
+  })
+})

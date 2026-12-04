@@ -101,6 +101,7 @@ export function PeoplePage() {
                       <li>
                         Since <time dateTime={isoTimestamp(person.created_at)}>{formatDate(person.created_at)}</time>
                       </li>
+                      <li>{person.two_factor ? 'Signs in with a code from an app' : 'Signs in with a password alone'}</li>
                       {person.password_change ? <li>Hasn't chosen their own password yet</li> : null}
                     </ul>
                   </div>

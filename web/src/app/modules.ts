@@ -34,16 +34,18 @@ export function navRows(shown: PanelModule[]): NavRow[] {
   }
   return [
     start,
-    ...shown.map((module) => {
-      const path = module.basePath.replace(/^\//, '')
-      return {
-        key: module.id,
-        label: module.label,
-        href: hrefFor(path),
-        icon: module.icon,
-        isCurrent: (route: { segments: string[] }) =>
-          route.segments[0] === path && (path !== 'sites' || route.segments.length === 1),
-      }
-    }),
+    ...shown
+      .filter((module) => !module.hidden)
+      .map((module) => {
+        const path = module.basePath.replace(/^\//, '')
+        return {
+          key: module.id,
+          label: module.label,
+          href: hrefFor(path),
+          icon: module.icon,
+          isCurrent: (route: { segments: string[] }) =>
+            route.segments[0] === path && (path !== 'sites' || route.segments.length === 1),
+        }
+      }),
   ]
 }

@@ -10,6 +10,8 @@ export type User = {
   sites: string[]
   // An administrator set the password: the person chooses their own before anything else.
   password_change: boolean
+  // Signs in with a code from an authenticator app after the password.
+  two_factor: boolean
 }
 
 export type SessionInfo = {

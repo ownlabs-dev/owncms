@@ -70,7 +70,11 @@ export function PasswordDialog({
       open={person !== null}
       onOpenChange={onOpenChange}
       title={person ? `New password for ${person.email}` : 'New password'}
-      description="They are signed out everywhere and choose their own password when they sign in with this one. Their access tokens keep working."
+      description={
+        person?.two_factor
+          ? 'They are signed out everywhere, the code from their app is no longer asked for, and they choose their own password when they sign in with this one. Their access tokens keep working.'
+          : 'They are signed out everywhere and choose their own password when they sign in with this one. Their access tokens keep working.'
+      }
     >
       {person ? <PasswordForm key={person.id} onSubmit={(password) => onSubmit(person, password)} /> : null}
     </FormDialog>
