@@ -9,6 +9,8 @@ export const AREA = {
 
 // What the header buttons of the lists say. "Add …" creates something.
 export const ADD = {
+  contentType: 'Add content type',
+  entry: 'Write a new entry',
   person: 'Add person',
   site: 'Add site',
   token: 'Add access token',

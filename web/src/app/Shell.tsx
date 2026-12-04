@@ -1,7 +1,7 @@
 import { Drawer, DrawerBackdrop, DrawerContent, DrawerTitle, DrawerTrigger } from '@ui-sdk/react/drawer'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { modules } from '../modules/registry.ts'
-import { listSites, sitesKey } from '../modules/sites/index.ts'
+import { listSites, listTypes, sitesKey, typesKey } from '../modules/sites/index.ts'
 import { useQuery } from '../shared/query/index.ts'
 import { useCurrentPageTitle, useMediaQuery, usePageTitle } from '../shared/hooks/index.ts'
 import { hrefFor, useRoute } from '../shared/routing/index.ts'
@@ -105,7 +105,9 @@ export function Shell() {
   const sites = useMemo(() => sitesQuery.data ?? [], [sitesQuery.data])
   const tile = selectTile(route, sites.map((site) => site.key))
   const site = tile === ALL ? null : (sites.find((candidate) => candidate.key === tile) ?? null)
-  const columnRows = site ? siteRows(site.key, user.role === 'admin') : rows
+  // The selected site's content types, for its rows: the same list its pages load.
+  const typesQuery = useQuery({ queryKey: typesKey(site?.key ?? ''), queryFn: () => listTypes(site?.key ?? ''), enabled: site !== null })
+  const columnRows = site ? siteRows(site.key, user.role === 'admin', site ? (typesQuery.data ?? []) : []) : rows
   const sidebar: SidebarProps = {
     homeHref,
     tile,

@@ -2,6 +2,7 @@ import { Button } from '@ui-sdk/react/button'
 import { DialogClose } from '@ui-sdk/react/dialog'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/react/field'
 import { Input } from '@ui-sdk/react/input'
+import { Radio, RadioGroup, RadioIndicator } from '@ui-sdk/react/radio'
 import { Switch, SwitchThumb } from '@ui-sdk/react/switch'
 import { toast } from '@ui-sdk/react/toast'
 import { useState, type FormEvent } from 'react'
@@ -12,6 +13,7 @@ import { hrefFor, navigateTo, replaceHash } from '../../shared/routing/index.ts'
 import { useSession } from '../../shared/session/index.ts'
 import { EmptyState, ErrorState, FormDialog, InlineText, LoadingState, PageHeader, Section } from '../../shared/ui/index.ts'
 import { deleteSite, updateSite } from './api.ts'
+import { NumberField } from './content/controls.tsx'
 import { LanguagesEditor } from './LanguagesEditor.tsx'
 import { keyProblem, languageName, nameProblem, siteHref } from './rules.ts'
 import { SiteNotFound } from './SiteOverview.tsx'
@@ -146,6 +148,94 @@ function LanguagesSetting({ site, onSave }: { site: Site; onSave: (change: Omit<
   )
 }
 
+// How many earlier versions of each entry the site keeps: all, or only the newest.
+function KeepSetting({ site, onSave }: { site: Site; onSave: (change: Omit<SiteChange, 'version'>) => Promise<void> }) {
+  const [editing, setEditing] = useState(false)
+  const [all, setAll] = useState(site.keep_revisions === 0)
+  const [count, setCount] = useState<number | undefined>(site.keep_revisions || 50)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const text = site.keep_revisions === 0 ? 'All of them' : `The newest ${site.keep_revisions} of each entry`
+
+  async function save() {
+    if (!all && (count === undefined || count < 2 || count > 10000)) {
+      setError('Keep between 2 and 10,000 versions, or all of them.')
+      return
+    }
+    setBusy(true)
+    try {
+      await onSave({ keep_revisions: all ? 0 : count })
+      setEditing(false)
+    } catch (failure) {
+      setError(changeError(failure))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (!editing) {
+    return (
+      <div className="inline-text">
+        <div className="inline-text-value">
+          <span className="inline-text-label">Earlier versions kept</span>
+          <span>{text}</span>
+        </div>
+        <Button
+          onClick={() => {
+            setAll(site.keep_revisions === 0)
+            setCount(site.keep_revisions || 50)
+            setError(null)
+            setEditing(true)
+          }}
+        >
+          Change<span className="visually-hidden"> how many versions are kept</span>
+        </Button>
+      </div>
+    )
+  }
+  return (
+    <div className="form">
+      <Field>
+        <FieldLabel>Earlier versions kept</FieldLabel>
+        <RadioGroup value={all ? 'all' : 'newest'} disabled={busy} onValueChange={(next) => setAll(next === 'all')}>
+          <Field>
+            <Radio value="all">
+              <RadioIndicator />
+            </Radio>
+            <div className="choice-text">
+              <FieldLabel>All of them</FieldLabel>
+              <FieldDescription>Every change of every entry can be looked at and undone.</FieldDescription>
+            </div>
+          </Field>
+          <Field>
+            <Radio value="newest">
+              <RadioIndicator />
+            </Radio>
+            <div className="choice-text">
+              <FieldLabel>Only the newest of each entry</FieldLabel>
+              <FieldDescription>Older versions go with the next change of an entry.</FieldDescription>
+            </div>
+          </Field>
+        </RadioGroup>
+      </Field>
+      {all ? null : <NumberField label="How many" value={count} disabled={busy} onChange={setCount} />}
+      {error ? (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <div className="inline-edit-row">
+        <Button data-variant="solid" disabled={busy} onClick={save}>
+          {busy ? 'Saving…' : 'Save'}
+        </Button>
+        <Button disabled={busy} onClick={() => setEditing(false)}>
+          Cancel
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 function Settings({ site }: { site: Site }) {
   const { user } = useSession()
   const [editing, setEditing] = useState<'name' | 'key' | null>(null)
@@ -229,6 +319,10 @@ function Settings({ site }: { site: Site }) {
             </FieldDescription>
           </div>
         </Field>
+      </Section>
+
+      <Section title="History" description="Every change of an entry is kept as a version you can compare and go back to.">
+        <KeepSetting site={site} onSave={save} />
       </Section>
 
       {mayDelete ? (

@@ -4,6 +4,10 @@ A content type is a kind of content of a site: a page, a blog post, a product, a
 
 Each content type has a **key** (lowercase letters, digits and underscores, e.g. `blog_post`) that never changes, a name, a description and its fields. AI programs get a tool per content type named after the key, so renaming the type never breaks them.
 
+## In the administration
+
+Open a site in the rail and choose **Fields and types** (administrators). There you add a content type, give it a name and a description, and add its fields one by one: the kind is chosen in plain words (short text, formatted text, number, yes/no, date, choice, link to another entry, image or file, list of words, blocks), and only the options that fit the kind are offered. Fields are moved up and down; block types and their fields are edited below. Every content type then has a row of its own in the site's column, where its entries are.
+
 ## Fields
 
 Every field has a key, a label people see, a kind, and these options:

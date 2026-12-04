@@ -18,10 +18,19 @@ describe('siteRows', () => {
   it('lists the settings only for administrators and marks the open page', () => {
     expect(siteRows('blog', false).map((row) => row.label)).toEqual(['Overview'])
     const rows = siteRows('blog', true)
-    expect(rows.map((row) => row.href)).toEqual(['#/sites/blog', '#/sites/blog/settings'])
+    expect(rows.map((row) => row.href)).toEqual(['#/sites/blog', '#/sites/blog/types', '#/sites/blog/settings'])
     expect(currentRow(rows, parseRoute('#/sites/blog'))).toBe('site:blog:overview')
     expect(currentRow(rows, parseRoute('#/sites/blog/settings'))).toBe('site:blog:settings')
     expect(currentRow(rows, parseRoute('#/sites/shop'))).toBeNull()
+  })
+
+  it('lists a row per content type, current on its entries and their pages', () => {
+    const rows = siteRows('blog', false, [{ key: 'post', name: 'Blog post' }])
+    expect(rows.map((row) => row.label)).toEqual(['Overview', 'Blog post'])
+    expect(currentRow(rows, parseRoute('#/sites/blog/content/post'))).toBe('site:blog:content:post')
+    expect(currentRow(rows, parseRoute('#/sites/blog/content/post/abc/history'))).toBe('site:blog:content:post')
+    const admin = siteRows('blog', true, [{ key: 'post', name: 'Blog post' }])
+    expect(currentRow(admin, parseRoute('#/sites/blog/types/post'))).toBe('site:blog:types')
   })
 })
 

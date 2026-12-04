@@ -32,7 +32,16 @@ all sites, one tile per site with its initials and a colour from its id)
 in front of a column with the selected tile's pages, like OwnMail's rail
 of domains; on a phone both sit in a drawer. Which tile and rows are
 current is decided in `src/app/sidebar/selection.ts`. Areas marked
-`allSitesOnly` (the activity log) are only shown to admins of all sites. Its rules are
+`allSitesOnly` (the activity log) are only shown to admins of all sites.
+
+Content (`src/modules/sites/content/`): a site's column lists its content
+types; the type editor (fields with the options that fit their kind, block
+types), entry lists by status, the entry editor generated from the fields
+(language switcher, references picked from entries, blocks as cards,
+server problems placed at their field), and the history with comparison and
+going back. Formatted text is previewed by a renderer of a Markdown subset
+that builds React elements (`markdownParse.tsx`, `markdown.tsx`): no HTML
+from content is ever inserted, links only for http, https and mailto. Its rules are
 in `web/AGENTS.md`.[^web-agents]
 
 # Mark
