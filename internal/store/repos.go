@@ -49,6 +49,9 @@ type siteRow struct {
 	Public          bool
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	// KeepRevisions is how many revisions of each entry are kept; 0 keeps
+	// all of them.
+	KeepRevisions int
 }
 
 // contentTypeRow is a content type of a site. Key is unique per site and
@@ -87,6 +90,25 @@ type entryRow struct {
 	CreatedBy   string
 	UpdatedBy   string
 	DeletedAt   *time.Time `db:",deleted"`
+}
+
+// revisionRow is the complete state of an entry after one change: its
+// slug, draft and published values (JSON, Published nil while it was not
+// published), whether it was archived, what was done (Action), by whom and
+// why. Number counts the revisions of an entry from 1. Revisions go with
+// their entry.
+type revisionRow struct {
+	ID        string
+	EntryID   string `db:",ref=entries,cascade"`
+	Number    int64
+	Action    string
+	Reason    string
+	By        string
+	At        time.Time
+	Slug      string
+	Draft     string
+	Published *string
+	Archived  bool
 }
 
 // userSiteRow is a site a user with SitesOnly works on. It goes with the
@@ -131,6 +153,7 @@ type repos struct {
 	userSites *ablage.Repository[userSiteRow]
 	types     *ablage.Repository[contentTypeRow]
 	entries   *ablage.Repository[entryRow]
+	revisions *ablage.Repository[revisionRow]
 }
 
 func newRepos(st ablage.Store) (repos, error) {
@@ -156,6 +179,8 @@ func newRepos(st ablage.Store) (repos, error) {
 	r.entries, err = ablage.NewRepository[entryRow](st, "entries", ablage.WithUniqueIndex("type_id", "slug"),
 		ablage.WithIndex("type_id", "updated_at"))
 	add(err)
+	r.revisions, err = ablage.NewRepository[revisionRow](st, "revisions", ablage.WithUniqueIndex("entry_id", "number"))
+	add(err)
 	return r, errors.Join(errs...)
 }
 
@@ -169,6 +194,7 @@ func (r repos) with(tx ablage.Store) repos {
 		userSites: r.userSites.With(tx),
 		types:     r.types.With(tx),
 		entries:   r.entries.With(tx),
+		revisions: r.revisions.With(tx),
 	}
 }
 

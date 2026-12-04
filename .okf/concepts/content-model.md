@@ -25,7 +25,12 @@ overwriting, references checked against the site's entries and the
 field's content types, a reason with every change, a bin for 30 days
 (`runBinCleanup`). Changing a content type fits every entry's values to
 the new schema (`schema.Prune`) and needs a confirmation (code
-`affects_entries`) when values would be removed.
+`affects_entries`) when values would be removed. Revisions
+(`internal/control/revisions.go`): every change of an entry writes its
+complete state with action, reason and actor in the same transaction
+(`store.addRevision`); compare two revisions field by field with
+`internal/diff` for texts; reverting is a new revision; a site may keep
+only the newest N per entry (`sites.keep_revisions`).
 
 # Parts
 

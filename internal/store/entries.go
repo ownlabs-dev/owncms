@@ -58,8 +58,9 @@ func slugTaken(slug string) error {
 	return conflictf("there is an entry with the short name %q already; choose another one", slug)
 }
 
-// CreateEntry stores a new entry; ID, Version and the times are set here.
-func (s *Store) CreateEntry(ctx context.Context, e Entry) (Entry, error) {
+// CreateEntry stores a new entry with its first revision; ID, Version and
+// the times are set here.
+func (s *Store) CreateEntry(ctx context.Context, e Entry, c Change) (Entry, error) {
 	now := s.now()
 	e.CreatedAt, e.UpdatedAt = now, now
 	if e.Published != "" {
@@ -67,11 +68,17 @@ func (s *Store) CreateEntry(ctx context.Context, e Entry) (Entry, error) {
 	}
 	row := rowOf(e)
 	row.ID, row.Version, row.DeletedAt = "", 0, nil
-	if err := s.r.entries.Create(ctx, &row); err != nil {
-		if errors.Is(err, ablage.ErrReference) {
-			return Entry{}, errTypeNotFound
+	err := s.tx(ctx, func(r repos) error {
+		if err := r.entries.Create(ctx, &row); err != nil {
+			if errors.Is(err, ablage.ErrReference) {
+				return errTypeNotFound
+			}
+			return dup(err, slugTaken(e.Slug))
 		}
-		return Entry{}, dup(err, slugTaken(e.Slug))
+		return s.addRevision(ctx, r, row, c)
+	})
+	if err != nil {
+		return Entry{}, err
 	}
 	return entryOf(row), nil
 }
@@ -173,44 +180,63 @@ func (s *Store) AllEntries(ctx context.Context, typeID string) ([]Entry, error) 
 }
 
 // UpdateEntry replaces an entry (not one in the bin) if its version is
-// still e.Version; otherwise it answers a conflict. UpdatedAt is set here.
-func (s *Store) UpdateEntry(ctx context.Context, e Entry) (Entry, error) {
-	cur, err := s.r.entries.Get(ctx, e.ID)
-	if err != nil {
-		return Entry{}, missing(err, errEntryNotFound)
-	}
-	if cur.Version != e.Version {
-		return Entry{}, errEntryChanged
-	}
-	row := rowOf(e)
-	row.SiteID, row.TypeID, row.CreatedAt, row.CreatedBy, row.DeletedAt = cur.SiteID, cur.TypeID, cur.CreatedAt, cur.CreatedBy, nil
-	row.UpdatedAt = s.now()
-	if err := s.r.entries.Replace(ctx, &row); err != nil {
-		if errors.Is(err, ablage.ErrStale) {
-			return Entry{}, errEntryChanged
+// still e.Version, and records the revision; otherwise it answers a
+// conflict. UpdatedAt is set here.
+func (s *Store) UpdateEntry(ctx context.Context, e Entry, c Change) (Entry, error) {
+	var out entryRow
+	err := s.tx(ctx, func(r repos) error {
+		cur, err := r.entries.Get(ctx, e.ID)
+		if err != nil {
+			return missing(err, errEntryNotFound)
 		}
-		return Entry{}, missing(dup(err, slugTaken(e.Slug)), errEntryNotFound)
-	}
-	return entryOf(row), nil
-}
-
-// DeleteEntry moves an entry to the bin.
-func (s *Store) DeleteEntry(ctx context.Context, id string) error {
-	n, err := s.r.entries.DeleteWhere(ctx, ablage.Eq("id", id))
+		if cur.Version != e.Version {
+			return errEntryChanged
+		}
+		row := rowOf(e)
+		row.SiteID, row.TypeID, row.CreatedAt, row.CreatedBy, row.DeletedAt = cur.SiteID, cur.TypeID, cur.CreatedAt, cur.CreatedBy, nil
+		row.UpdatedAt = s.now()
+		if err := r.entries.Replace(ctx, &row); err != nil {
+			if errors.Is(err, ablage.ErrStale) {
+				return errEntryChanged
+			}
+			return missing(dup(err, slugTaken(e.Slug)), errEntryNotFound)
+		}
+		out = row
+		return s.addRevision(ctx, r, row, c)
+	})
 	if err != nil {
-		return err
+		return Entry{}, err
 	}
-	if n == 0 {
-		return errEntryNotFound
-	}
-	return nil
+	return entryOf(out), nil
 }
 
-// RestoreEntry takes an entry out of the bin; it fails if another entry
-// took its slug meanwhile.
-func (s *Store) RestoreEntry(ctx context.Context, id string, slug string) error {
-	err := s.r.entries.Restore(ctx, id)
-	return missing(dup(err, slugTaken(slug)), errEntryNotFound)
+// DeleteEntry moves an entry to the bin and records it.
+func (s *Store) DeleteEntry(ctx context.Context, id string, c Change) error {
+	return s.tx(ctx, func(r repos) error {
+		row, err := r.entries.Get(ctx, id)
+		if err != nil {
+			return missing(err, errEntryNotFound)
+		}
+		if _, err := r.entries.DeleteWhere(ctx, ablage.Eq("id", id)); err != nil {
+			return err
+		}
+		return s.addRevision(ctx, r, row, c)
+	})
+}
+
+// RestoreEntry takes an entry out of the bin and records it; it fails if
+// another entry took its slug meanwhile.
+func (s *Store) RestoreEntry(ctx context.Context, id string, slug string, c Change) error {
+	return s.tx(ctx, func(r repos) error {
+		if err := r.entries.Restore(ctx, id); err != nil {
+			return missing(dup(err, slugTaken(slug)), errEntryNotFound)
+		}
+		row, err := r.entries.Get(ctx, id)
+		if err != nil {
+			return missing(err, errEntryNotFound)
+		}
+		return s.addRevision(ctx, r, row, c)
+	})
 }
 
 // PurgeEntries removes entries that went to the bin before the time for

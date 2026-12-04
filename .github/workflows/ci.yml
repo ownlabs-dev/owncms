@@ -37,6 +37,8 @@ jobs:
       - run: go test -race ./...
       - name: Fuzz the schema parser
         run: go test ./internal/schema -run '^$' -fuzz FuzzParse -fuzztime 30s
+      - name: Fuzz the comparison of texts
+        run: go test ./internal/diff -run '^$' -fuzz FuzzLines -fuzztime 20s
       - name: Test the commit check
         run: scripts/commit-type_test.sh
 

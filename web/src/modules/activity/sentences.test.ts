@@ -18,6 +18,7 @@ describe('describeActivity', () => {
     ['entry.unpublish', 'Blog / Post / Hello', 'anna took Blog / Post / Hello offline'],
     ['entry.delete', 'Blog / Post / Hello', 'anna moved Blog / Post / Hello to the bin'],
     ['entry.restore', 'Blog / Post / Hello', 'anna restored Blog / Post / Hello from the bin'],
+    ['entry.revert', 'Blog / Post / Hello', 'anna went back to an earlier version of Blog / Post / Hello'],
   ])('describes %s', (action, target, sentence) => {
     expect(describeActivity(entry(action, target))).toBe(sentence)
   })
@@ -147,5 +148,13 @@ describe('entry details', () => {
     expect(describeDetail({ action: 'type.update', detail: 'fields, values removed from 3 entries' })).toBe(
       'Fields changed · Values removed from 3 entries',
     )
+  })
+})
+
+describe('revisions', () => {
+  it('describes how many versions a site keeps', () => {
+    expect(describeDetail({ action: 'site.update', detail: 'the newest 20 revisions kept' })).toBe('The newest 20 versions of each entry are kept')
+    expect(describeDetail({ action: 'site.update', detail: 'all revisions kept' })).toBe('Every earlier version is kept')
+    expect(describeDetail({ action: 'entry.revert', detail: 'back to revision 3' })).toBe('“back to revision 3”')
   })
 })

@@ -53,6 +53,7 @@ type updateSiteInput struct {
 	Languages       *[]string `json:"languages,omitempty" jsonschema:"the complete new list of languages; leave out to keep them"`
 	DefaultLanguage *string   `json:"default_language,omitempty" jsonschema:"new default language; leave out to keep it"`
 	Public          *bool     `json:"public,omitempty" jsonschema:"whether published content can be read by anyone; leave out to keep it"`
+	KeepRevisions   *int      `json:"keep_revisions,omitempty" jsonschema:"how many revisions of each entry to keep, 0 for all; leave out to keep the setting"`
 }
 
 type deleteSiteInput struct {
@@ -116,7 +117,7 @@ func addSiteTools(s *sdk.Server, svc *control.Service) {
 		Annotations: annotations("Change a site's settings", false, false, true),
 	}, func(ctx context.Context, c call, in updateSiteInput) (siteInfo, error) {
 		v, err := svc.UpdateSite(ctx, c.actor, in.Site, control.SiteChange{Version: in.Version, Key: in.Key, Name: in.Name,
-			Languages: in.Languages, DefaultLanguage: in.DefaultLanguage, Public: in.Public})
+			Languages: in.Languages, DefaultLanguage: in.DefaultLanguage, Public: in.Public, KeepRevisions: in.KeepRevisions})
 		return siteOf(v), err
 	})
 

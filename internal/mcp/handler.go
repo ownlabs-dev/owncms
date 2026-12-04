@@ -50,6 +50,7 @@ func Handler(svc *control.Service) http.Handler {
 	addSiteTools(srv, svc)
 	addTypeTools(srv, svc)
 	addEntryTools(srv, svc)
+	addRevisionTools(srv, svc)
 	// Stateless: every request carries its own token, so there is no
 	// session to remember or to take over.
 	sdkHandler := sdk.NewStreamableHTTPHandler(

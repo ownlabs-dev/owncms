@@ -50,8 +50,9 @@ desktop and 375 px. Say explicitly what could not be tested end to end.[^agents]
 
 * Permission tests use the actor: what a session, a write token, a read
   token and the zero actor may do.
-* Parsers of untrusted input (field schemas, Markdown, uploads) get fuzz
-  tests when they come.
+* Parsers of untrusted input and code over content get fuzz tests: the
+  schema parser (`FuzzParse`) and the comparison of texts (`FuzzLines`)
+  run in CI; Markdown and uploads will when they come.
 
 [^agents]: AGENTS.md, Commands
 [^storetest]: internal/store/storetest

@@ -22,17 +22,20 @@ type Site struct {
 	Languages       []string
 	DefaultLanguage string
 	// Public: published content can be read without a read key.
-	Public    bool
-	Version   int64
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	Public bool
+	// KeepRevisions is how many revisions of each entry are kept; 0 keeps
+	// all of them.
+	KeepRevisions int
+	Version       int64
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 }
 
 var errSiteNotFound = notFoundf("site not found")
 
 func siteOf(r siteRow) Site {
 	return Site{ID: r.ID, Key: r.Key, Name: r.Name, Languages: slices.Clone(r.Languages), DefaultLanguage: r.DefaultLanguage,
-		Public: r.Public, Version: r.Version, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
+		Public: r.Public, KeepRevisions: r.KeepRevisions, Version: r.Version, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
 }
 
 func siteKeyTaken(key string) error {
@@ -43,7 +46,7 @@ func siteKeyTaken(key string) error {
 func (s *Store) CreateSite(ctx context.Context, site Site) (Site, error) {
 	now := s.now()
 	row := siteRow{Key: site.Key, Name: site.Name, Languages: slices.Clone(site.Languages), DefaultLanguage: site.DefaultLanguage,
-		Public: site.Public, CreatedAt: now, UpdatedAt: now}
+		Public: site.Public, KeepRevisions: site.KeepRevisions, CreatedAt: now, UpdatedAt: now}
 	if err := s.r.sites.Create(ctx, &row); err != nil {
 		return Site{}, dup(err, siteKeyTaken(site.Key))
 	}
@@ -103,6 +106,7 @@ func (s *Store) UpdateSite(ctx context.Context, site Site) (Site, error) {
 		return Site{}, errSiteChanged
 	}
 	row.Key, row.Name, row.Languages, row.DefaultLanguage, row.Public = site.Key, site.Name, slices.Clone(site.Languages), site.DefaultLanguage, site.Public
+	row.KeepRevisions = site.KeepRevisions
 	row.UpdatedAt = s.now()
 	if err := s.r.sites.Replace(ctx, &row); err != nil {
 		if errors.Is(err, ablage.ErrStale) {

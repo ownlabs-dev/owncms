@@ -69,6 +69,8 @@ export function describeDetail({ action, detail }: Pick<Activity, 'action' | 'de
           if (change.startsWith('languages ')) return capitalize(change.replace(' (default ', ', written first in ').replace(/\)$/, ''))
           if (change === 'published content public') return 'Anyone may read what is published'
           if (change === 'published content only with a read key') return 'Published content only with a key'
+          if (change === 'all revisions kept') return 'Every earlier version is kept'
+          if (/^the newest \d+ revisions kept$/.test(change)) return change.replace(/^the newest (\d+) revisions kept$/, 'The newest $1 versions of each entry are kept')
           return capitalize(change)
         })
         .join(' · ')
@@ -97,6 +99,7 @@ export function describeDetail({ action, detail }: Pick<Activity, 'action' | 'de
     case 'entry.archive':
     case 'entry.unarchive':
     case 'entry.delete':
+    case 'entry.revert':
       // The reason the person or AI program gave.
       return `“${detail}”`
     case 'user.create':
@@ -164,6 +167,8 @@ export function describeActivity({ actor, action, target }: Entry): string {
       return about(target, (t) => `${who} moved ${t} to the bin`, `${who} moved an entry to the bin`)
     case 'entry.restore':
       return about(target, (t) => `${who} restored ${t} from the bin`, `${who} restored an entry from the bin`)
+    case 'entry.revert':
+      return about(target, (t) => `${who} went back to an earlier version of ${t}`, `${who} went back to an earlier version of an entry`)
     default:
       return about(target, (t) => `${who} made a change to ${t}`, `${who} made a change`)
   }
