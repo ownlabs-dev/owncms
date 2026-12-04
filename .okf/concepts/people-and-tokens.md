@@ -11,6 +11,9 @@ sources:
   - id: tokens-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/control/tokens.go
     title: internal/control/tokens.go
+  - id: people-go
+    resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/control/people.go
+    title: internal/control/people.go
   - id: users-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/store/users.go
     title: internal/store/users.go
@@ -22,6 +25,20 @@ A person who signs in is a row in `users` (address, role `admin` or
 `editor`) pointing at a sesam user, which holds the password hash and the
 sessions. Sessions end after 3 days without use and after 30 days in any
 case.[^auth-go] [^users-go]
+
+# Managing people
+
+Admins of all sites, signed in with a password, add people (address, a
+password they pass on, role, all sites or some), change their role and
+sites, set a new password and remove them (`internal/control/people.go`).
+A password set by an admin sets `users.password_change`: until the person
+chose their own, every operation but `Me` and `ChangePassword` answers
+Forbidden with the code `password_change_required` (`pending` in
+`actor.go`). Nobody changes their own role or removes themselves, and the
+store keeps at least one admin of all sites in the same transaction as the
+change (`keepInstanceAdmin`). Removing a person deletes their tokens
+(cascade) and their sesam user, so sessions end at once. There are no MCP
+tools for people.
 
 # The setup code
 

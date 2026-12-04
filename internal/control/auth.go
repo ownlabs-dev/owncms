@@ -85,11 +85,15 @@ type User struct {
 	// (their ids).
 	AllSites bool     `json:"all_sites"`
 	Sites    []string `json:"sites"`
+	// PasswordChange: the password was set by an admin and has to be
+	// changed before anything else.
+	PasswordChange bool `json:"password_change"`
 }
 
 // userView is u as callers see it, without its sites (see userViews).
 func userView(u store.User) User {
-	return User{ID: u.ID, Email: u.Email, Role: u.Role, CreatedAt: u.CreatedAt, AllSites: !u.SitesOnly, Sites: []string{}}
+	return User{ID: u.ID, Email: u.Email, Role: u.Role, CreatedAt: u.CreatedAt, AllSites: !u.SitesOnly, Sites: []string{},
+		PasswordChange: u.PasswordChange}
 }
 
 // userViews are the users with their sites.
@@ -322,12 +326,13 @@ func (s *Service) SessionActor(ctx context.Context, secret string) (Actor, error
 		return Actor{}, err
 	}
 	a.sessionID = sess.ID
+	a.passwordChange = u.PasswordChange
 	return a, nil
 }
 
 // Me returns the signed-in person.
 func (s *Service) Me(ctx context.Context, a Actor) (User, error) {
-	if err := needAuth(a); err != nil {
+	if err := needAuth(pending(a)); err != nil {
 		return User{}, err
 	}
 	u, err := s.store.User(ctx, a.UserID)
@@ -359,7 +364,7 @@ func (s *Service) endSession(ctx context.Context, secret string) {
 // ChangePassword replaces the signed-in person's password; their other
 // sessions end.
 func (s *Service) ChangePassword(ctx context.Context, a Actor, current, next string) error {
-	if err := needSession(a, "changing the password"); err != nil {
+	if err := needSession(pending(a), "changing the password"); err != nil {
 		return err
 	}
 	u, err := s.store.User(ctx, a.UserID)
@@ -387,6 +392,11 @@ func (s *Service) ChangePassword(ctx context.Context, a Actor, current, next str
 	}
 	if err := s.store.SetPasswordAt(ctx, u.ID); err != nil {
 		return storeError(err)
+	}
+	if u.PasswordChange {
+		if err := s.store.SetPasswordChange(ctx, u.ID, false); err != nil {
+			return storeError(err)
+		}
 	}
 	s.record(ctx, a, "user.password", u.Email, "")
 	return nil

@@ -8,6 +8,8 @@ export type User = {
   // Works on every site, or only on the sites with these ids.
   all_sites: boolean
   sites: string[]
+  // An administrator set the password: the person chooses their own before anything else.
+  password_change: boolean
 }
 
 export type SessionInfo = {

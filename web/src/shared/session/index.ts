@@ -8,6 +8,7 @@ export {
   loadSession,
   PASSWORD_CHANGED_NOTICE,
   signIn,
+  signOutNow,
   subscribeSession,
   type SessionState,
 } from './store.ts'

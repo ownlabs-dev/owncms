@@ -4,10 +4,13 @@ import { activityLink, splitAtTarget } from './links.ts'
 describe('activityLink', () => {
   it('links what still exists', () => {
     expect(activityLink({ action: 'token.create', target: 'Claude' })).toBe('#/tokens')
+    expect(activityLink({ action: 'user.create', target: 'eli@example.com' })).toBe('#/people')
+    expect(activityLink({ action: 'user.access', target: 'eli@example.com' })).toBe('#/people')
   })
 
   it('links nothing that was removed or has no page', () => {
     expect(activityLink({ action: 'token.delete', target: 'Claude' })).toBeNull()
+    expect(activityLink({ action: 'user.delete', target: 'eli@example.com' })).toBeNull()
     expect(activityLink({ action: 'user.password', target: 'anna@example.com' })).toBeNull()
     expect(activityLink({ action: 'token.create', target: '' })).toBeNull()
   })

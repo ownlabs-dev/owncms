@@ -8,6 +8,11 @@ export function activityLink({ action, target }: Pick<Activity, 'action' | 'targ
   switch (action) {
     case 'token.create':
       return hrefFor('tokens')
+    // The person by their address: the list of people shows them while they can sign in.
+    case 'user.create':
+    case 'user.access':
+    case 'user.password-set':
+      return hrefFor('people')
     // The entry names the site by its name, which may have changed since: the list shows where it is now.
     case 'site.create':
     case 'site.update':

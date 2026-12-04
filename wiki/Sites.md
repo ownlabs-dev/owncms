@@ -25,6 +25,8 @@ second change is refused and asks to load the site again.
 | Administrator of some sites | no | their sites | their sites |
 | Editor | no | no | all sites, or their sites |
 
+Who is an administrator or editor, and of which sites, is set under People: see [[People|People]].
+
 Sites someone does not work on do not exist for them: they are not listed
 and asking for one answers "not found". The activity log names every site,
 so only administrators of all sites see it. AI programs work with the same

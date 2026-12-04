@@ -31,6 +31,15 @@ export class ApiError extends Error {
 }
 
 let unauthorizedHandler: (() => void) | null = null
+let passwordChangeHandler: (() => void) | null = null
+
+// The server's code for "choose your own password first" (internal/control, CodePasswordChange).
+export const PASSWORD_CHANGE_REQUIRED = 'password_change_required'
+
+// Called when the server refuses a request because the person must first choose their own password.
+export function setPasswordChangeHandler(handler: (() => void) | null) {
+  passwordChangeHandler = handler
+}
 const changeListeners = new Set<() => void>()
 
 export function setUnauthorizedHandler(handler: (() => void) | null) {
@@ -129,6 +138,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     const error = await readError(response)
     if (isSavedButNotApplied(error)) changed()
     if (error.status === 401 && !options.silentUnauthorized) unauthorizedHandler?.()
+    if (isPasswordChangeRequired(error)) passwordChangeHandler?.()
     throw error
   }
   changed()
@@ -145,6 +155,10 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   // Timers run after the caller's own steps that follow the answer (they wait for no timer themselves).
   if (outdated) setTimeout(() => build.reloadIfDue(), 0)
   return data
+}
+
+export function isPasswordChangeRequired(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 403 && error.code === PASSWORD_CHANGE_REQUIRED
 }
 
 export function isUnauthorized(error: unknown): boolean {

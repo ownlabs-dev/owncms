@@ -78,3 +78,22 @@ describe('sites', () => {
     expect(describeDetail({ action: 'site.delete', detail: 'key blog' })).toBe('')
   })
 })
+
+describe('people', () => {
+  it.each([
+    ['user.create', 'eli@example.com', 'anna added eli@example.com'],
+    ['user.access', 'eli@example.com', 'anna changed what eli@example.com may do'],
+    ['user.password-set', 'eli@example.com', 'anna set a new password for eli@example.com'],
+    ['user.delete', 'eli@example.com', 'anna removed eli@example.com'],
+  ])('describes %s', (action, target, sentence) => {
+    expect(describeActivity(entry(action, target))).toBe(sentence)
+  })
+
+  it.each([
+    ['user.create', 'editor of Blog, Shop', 'Editor of Blog, Shop'],
+    ['user.access', 'admin of all sites', 'Administrator of all sites'],
+    ['user.access', 'admin of some sites', 'Administrator of some sites'],
+  ])('%s %s', (action, detail, want) => {
+    expect(describeDetail({ action, detail })).toBe(want)
+  })
+})

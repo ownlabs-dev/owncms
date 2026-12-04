@@ -28,6 +28,14 @@ function capitalize(text: string): string {
   return text ? text[0].toUpperCase() + text.slice(1) : text
 }
 
+// The server describes a person's access as "<role> of all sites" or "<role> of <site>, <site>".
+export function describeAccess(detail: string): string {
+  const match = /^(admin|editor) of (.+)$/.exec(detail)
+  if (!match) return capitalize(detail)
+  const role = match[1] === 'admin' ? 'Administrator' : 'Editor'
+  return `${role} of ${match[2]}`
+}
+
 export function describeDetail({ action, detail }: Pick<Activity, 'action' | 'detail'>): string {
   if (!detail) return ''
   switch (action) {
@@ -58,6 +66,9 @@ export function describeDetail({ action, detail }: Pick<Activity, 'action' | 'de
         .join(' · ')
     case 'site.delete':
       return ''
+    case 'user.create':
+    case 'user.access':
+      return describeAccess(detail)
     default:
       return detail
   }
@@ -76,6 +87,14 @@ export function describeActivity({ actor, action, target }: Entry): string {
       return `${who} changed their password`
     case 'user.password-reset':
       return about(target, (t) => `A new password was set for ${t}`, 'A new password was set')
+    case 'user.create':
+      return about(target, (t) => `${who} added ${t}`, `${who} added someone`)
+    case 'user.access':
+      return about(target, (t) => `${who} changed what ${t} may do`, `${who} changed what someone may do`)
+    case 'user.password-set':
+      return about(target, (t) => `${who} set a new password for ${t}`, `${who} set a new password for someone`)
+    case 'user.delete':
+      return about(target, (t) => `${who} removed ${t}`, `${who} removed someone`)
     case 'site.create':
       return about(target, (t) => `${who} added the site ${t}`, `${who} added a site`)
     case 'site.update':

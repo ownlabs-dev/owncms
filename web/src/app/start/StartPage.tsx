@@ -25,14 +25,16 @@ export function StartPage() {
           <li>
             In the assistant, add a connection to <code>{window.location.origin}/api/mcp</code> and paste the token.
           </li>
-          <li>
-            Follow what it did under <a href={hrefFor('activity')}>{AREA.activity}</a>.
-          </li>
+          {/* The activity log is for administrators of all sites only. */}
+          {user.role === 'admin' && user.all_sites ? (
+            <li>
+              Follow what it did under <a href={hrefFor('activity')}>{AREA.activity}</a>.
+            </li>
+          ) : null}
         </ol>
       </Section>
       <Section title="Coming next">
         <ul className="start-list">
-          <li>People who work on all sites or only on some, as administrators or editors.</li>
           <li>Kinds of content you describe yourself, such as pages, articles or products, with the fields they need.</li>
           <li>Drafts, publishing and every earlier version, to compare and bring back.</li>
           <li>Images and files, search, and notices to your website when something is published.</li>

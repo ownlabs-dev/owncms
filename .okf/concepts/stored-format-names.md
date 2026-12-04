@@ -20,6 +20,7 @@ sources:
 | `ocm_` | prefix of access tokens | every token in use; secret scanners |
 | `owncms_session`, `__Host-owncms_session` | session cookie | everyone is signed out |
 | `X-Owncms-Request`, `X-Owncms-Build` | request and answer headers | the web interface and scripts |
+| `password_change_required` | error code for programs | the web interface's step to choose a password |
 | `owncms:sign-in:`, `owncms:setup:`, `owncms:change:` | keys of attempt counters | running limits start over |
 | table and field names in `internal/store/repos.go` | the database | existing data (ablage only adds) |
 | purpose strings of sealed secrets | panzerschrank | sealed values can no longer be opened |

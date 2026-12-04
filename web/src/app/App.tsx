@@ -2,6 +2,7 @@ import { OverlayHost } from '@ui-sdk/react/overlays'
 import { useEffect, useSyncExternalStore } from 'react'
 import { ErrorState, LoadingState } from '../shared/ui/index.ts'
 import { getSessionState, loadSession, SessionProvider, subscribeSession } from '../shared/session/index.ts'
+import { PasswordChangeScreen } from './PasswordChangeScreen.tsx'
 import { SetupScreen } from './SetupScreen.tsx'
 import { Shell } from './Shell.tsx'
 import { SignInScreen } from './SignInScreen.tsx'
@@ -30,6 +31,8 @@ function Screen() {
       return <SetupScreen />
     case 'signedOut':
       return <SignInScreen notice={state.notice} />
+    case 'passwordChange':
+      return <PasswordChangeScreen user={state.user} />
     case 'signedIn':
       return (
         <SessionProvider user={state.user}>

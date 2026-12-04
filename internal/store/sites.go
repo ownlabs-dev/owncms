@@ -147,30 +147,6 @@ func (s *Store) UserSites(ctx context.Context, userIDs ...string) (map[string][]
 	return out, nil
 }
 
-// SetUserSites makes the user work on all sites (sites nil) or only on the
-// sites given (which must exist), in one transaction.
-func (s *Store) SetUserSites(ctx context.Context, userID string, sites []string) (User, error) {
-	var out User
-	err := s.tx(ctx, func(r repos) error {
-		if _, err := r.userSites.DeleteWhere(ctx, ablage.Eq("user_id", userID)); err != nil {
-			return err
-		}
-		if err := r.users.Patch(ctx, userID, ablage.Row{"sites_only": sites != nil}); err != nil {
-			return missing(err, errUserNotFound)
-		}
-		if err := addUserSites(ctx, r, userID, sites); err != nil {
-			return err
-		}
-		row, err := r.users.Get(ctx, userID)
-		if err != nil {
-			return err
-		}
-		out = userOf(row)
-		return nil
-	})
-	return out, err
-}
-
 func addUserSites(ctx context.Context, r repos, userID string, sites []string) error {
 	for _, id := range sites {
 		if err := r.userSites.Create(ctx, &userSiteRow{UserID: userID, SiteID: id}); err != nil {
