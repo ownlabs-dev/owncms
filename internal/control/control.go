@@ -52,6 +52,9 @@ type Service struct {
 	maxUpload   int64
 	fetchAddrOK func(netip.Addr) bool
 	renders     *renders
+	stores      *storeCache
+	// openStorage opens a storage (openStorage; tests open a directory).
+	openStorage func(context.Context, StorageSettings, StorageSecrets) (openedStore, error)
 	now         func() time.Time
 	version     string
 
@@ -70,7 +73,8 @@ type Service struct {
 // New returns a Service.
 func New(ctx context.Context, cfg Config) (*Service, error) {
 	s := &Service{store: cfg.Store, secrets: cfg.Secrets, now: cfg.Now, version: cfg.Version,
-		media: cfg.Media, tempDir: cfg.TempDir, maxUpload: cfg.MaxUpload, fetchAddrOK: publicAddr, renders: newRenders()}
+		media: cfg.Media, tempDir: cfg.TempDir, maxUpload: cfg.MaxUpload, fetchAddrOK: publicAddr, renders: newRenders(),
+		stores: &storeCache{open: map[string]cachedStore{}}, openStorage: openStorage}
 	if s.maxUpload <= 0 {
 		s.maxUpload = DefaultMaxUpload
 	}
@@ -92,6 +96,7 @@ func (s *Service) Version() string { return s.version }
 // Run does the background work until ctx ends: removing ended sessions
 // and emptying the bin of entries.
 func (s *Service) Run(ctx context.Context) {
+	defer s.stores.close()
 	go s.runBinCleanup(ctx)
 	s.runSessionCleanup(ctx)
 }

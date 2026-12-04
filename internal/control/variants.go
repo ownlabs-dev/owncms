@@ -64,7 +64,11 @@ func newRenders() *renders {
 // for, making it when it is not there yet.
 func (s *Service) mediumContent(ctx context.Context, site store.Site, m store.Medium, v Variant) (MediumContent, error) {
 	view := mediumView(site, m)
-	orig := MediumContent{Medium: view, Type: m.Type, Size: m.Size, ETag: m.Hash, Body: s.openBlob(ctx, m)}
+	st, err := s.mediaStore(ctx, m.Storage)
+	if err != nil {
+		return MediumContent{}, err
+	}
+	orig := MediumContent{Medium: view, Type: m.Type, Size: m.Size, ETag: m.Hash, Body: openBlob(ctx, st, m)}
 	if (v.Width == 0 && v.Format == "") || !imaging.Convertible(m.Type) {
 		return orig, nil
 	}
@@ -93,13 +97,13 @@ func (s *Service) mediumContent(ctx context.Context, site store.Site, m store.Me
 	out := MediumContent{Medium: view, Type: imaging.Formats[format], ETag: m.Hash + suffix, Vary: vary}
 	name := m.Blob + suffix
 
-	if info, err := s.media.Stat(ctx, name); err == nil {
-		out.Size, out.Body = info.Size, &blobReader{ctx: ctx, st: s.media, name: name, size: info.Size}
+	if info, err := st.Stat(ctx, name); err == nil {
+		out.Size, out.Body = info.Size, &blobReader{ctx: ctx, st: st, name: name, size: info.Size}
 		return out, nil
 	} else if !errors.Is(err, depot.ErrNotFound) {
 		return MediumContent{}, newError(Internal, fmt.Errorf("look for a variant: %w", err))
 	}
-	data, err := s.render(ctx, m, name, width, format)
+	data, err := s.render(ctx, st, m, name, width, format)
 	if err != nil {
 		return MediumContent{}, err
 	}
@@ -109,7 +113,7 @@ func (s *Service) mediumContent(ctx context.Context, site store.Site, m store.Me
 
 // render makes the variant name of m and keeps it. Who asks for a variant
 // that is being made waits for it and reads it from the storage.
-func (s *Service) render(ctx context.Context, m store.Medium, name string, width int, format string) ([]byte, error) {
+func (s *Service) render(ctx context.Context, st depot.Store, m store.Medium, name string, width int, format string) ([]byte, error) {
 	r := s.renders
 	r.mu.Lock()
 	if done, ok := r.busy[name]; ok {
@@ -119,10 +123,10 @@ func (s *Service) render(ctx context.Context, m store.Medium, name string, width
 		case <-ctx.Done():
 			return nil, ctx.Err()
 		}
-		rc, err := s.media.Get(ctx, name)
+		rc, err := st.Get(ctx, name)
 		if errors.Is(err, depot.ErrNotFound) {
 			// It could not be made or kept: try again.
-			return s.render(ctx, m, name, width, format)
+			return s.render(ctx, st, m, name, width, format)
 		}
 		if err != nil {
 			return nil, newError(Internal, fmt.Errorf("read a variant: %w", err))
@@ -146,7 +150,7 @@ func (s *Service) render(ctx context.Context, m store.Medium, name string, width
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
-	rc, err := s.media.Get(ctx, m.Blob)
+	rc, err := st.Get(ctx, m.Blob)
 	if err != nil {
 		return nil, newError(Internal, fmt.Errorf("read a medium: %w", err))
 	}
@@ -164,7 +168,7 @@ func (s *Service) render(ctx context.Context, m store.Medium, name string, width
 		return nil, errorf(Invalid, "the image could not be resized; ask without w and format for the original")
 	}
 	// Kept for the next time; a failure only means it is made again.
-	if err := s.media.Put(context.WithoutCancel(ctx), name, bytes.NewReader(data), int64(len(data)), &depot.PutOptions{ContentType: typ}); err != nil {
+	if err := st.Put(context.WithoutCancel(ctx), name, bytes.NewReader(data), int64(len(data)), &depot.PutOptions{ContentType: typ}); err != nil {
 		slog.Warn("could not keep a variant of an image", "variant", name, "err", err)
 	}
 	return data, nil

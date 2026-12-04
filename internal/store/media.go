@@ -26,6 +26,9 @@ type Medium struct {
 	UpdatedAt time.Time
 	CreatedBy string
 	UpdatedBy string
+	// Storage is the id of the storage the content is in; "" is the data
+	// directory.
+	Storage string
 }
 
 var (
@@ -36,7 +39,7 @@ var (
 func mediumOf(r mediumRow) Medium {
 	return Medium{ID: r.ID, SiteID: r.SiteID, Name: r.Name, Type: r.Type, Size: r.Size, Width: r.Width, Height: r.Height,
 		Hash: r.Hash, Blob: r.Blob, Alt: r.Alt, Version: r.Version, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
-		CreatedBy: r.CreatedBy, UpdatedBy: r.UpdatedBy}
+		CreatedBy: r.CreatedBy, UpdatedBy: r.UpdatedBy, Storage: r.Storage}
 }
 
 // CreateMedium stores a new medium; ID, Version and the times are set
@@ -44,7 +47,7 @@ func mediumOf(r mediumRow) Medium {
 func (s *Store) CreateMedium(ctx context.Context, m Medium) (Medium, error) {
 	now := s.now()
 	row := mediumRow{SiteID: m.SiteID, Name: m.Name, Type: m.Type, Size: m.Size, Width: m.Width, Height: m.Height,
-		Hash: m.Hash, Blob: m.Blob, Alt: m.Alt, CreatedAt: now, UpdatedAt: now, CreatedBy: m.CreatedBy, UpdatedBy: m.CreatedBy}
+		Hash: m.Hash, Blob: m.Blob, Alt: m.Alt, CreatedAt: now, UpdatedAt: now, CreatedBy: m.CreatedBy, UpdatedBy: m.CreatedBy, Storage: m.Storage}
 	if err := s.r.media.Create(ctx, &row); err != nil {
 		if errors.Is(err, ablage.ErrReference) {
 			return Medium{}, errSiteNotFound
