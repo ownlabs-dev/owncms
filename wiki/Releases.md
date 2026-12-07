@@ -53,7 +53,8 @@ Releases are made by hand from `main`, when the maintainer decides:
 Actions → **release** → Run workflow.
 
 - `dry-run` (the default) shows the next version and its notes in the
-  run's summary and publishes nothing. Locally the same comes from
+  run's summary, proves the update from the previous release (below) and
+  publishes nothing. Locally the notes come from
   `scripts/next-version.sh notes.md` (tested by
   `scripts/next-version_test.sh`).
 - `release` builds and pushes the image (`X.Y.Z`, `X.Y`, `X`, `latest`,
@@ -64,6 +65,34 @@ Actions → **release** → Run workflow.
 
 A failed run can simply be re-run: the tag is made together with the
 release, and an existing release is kept.
+
+## Proving the update
+
+Before anything is published, both modes run the workflow **upgrade**: it
+starts the previous release's image (pinned by its digest) with an empty
+data directory and fills it through the real interfaces (the first
+administrator, a site, a content type, an image, a published entry that
+uses it, an access token). Then it starts the image built from this
+version on the same data and checks all of it: sign-in with the password,
+the entry, the published content and an image variant through the read
+API, the access token. If any of it fails, the release stops. Before the
+first release there is nothing to update from, and the step is skipped.
+
+The same workflow runs on pull requests that change stored data or how the
+server starts (`internal/store`, `internal/control`, `cmd/owncms`, the
+`Dockerfile`, `go.mod`), and by hand (Actions → **upgrade**, optionally
+with the release to start from). Locally, with Docker:
+
+```sh
+docker build -t owncms:test .
+scripts/upgrade-test.sh ghcr.io/ownlabs-dev/owncms:0.1.0 owncms:test
+```
+
+The first part talks to the previous release, so it uses only parts of the
+API every release has.
+
+OwnMail also lists its releases in the MCP Registry; OwnCMS does not (yet):
+it has no `server.json`.
 
 Pull requests that touch the image build it for one platform and check it
 end to end with `scripts/image-test.sh` (set up with the setup code, an

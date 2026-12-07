@@ -1,0 +1,84 @@
+name: upgrade
+
+# Proves an update from the previous release to this build
+# (scripts/upgrade-test.sh): the previous release's image, pinned by its
+# digest, gets data through its real interfaces (the first admin, a site,
+# a content type, an image, a published entry, an access token); the
+# image built here runs on the same data and checks all of it.
+#
+# Runs on pull requests that touch stored data or how the server starts,
+# by hand (Actions -> upgrade), and before every release (release.yml calls
+# it in dry-run and release mode; a failure stops the release). Before the
+# first release there is nothing to update from: the run says so and
+# passes.
+
+on:
+  pull_request:
+    paths:
+      - internal/store/**
+      - internal/control/**
+      - cmd/owncms/**
+      - Dockerfile
+      - go.mod
+      - go.sum
+      - scripts/upgrade-test.sh
+      - .github/workflows/upgrade.yml
+  workflow_dispatch:
+    inputs:
+      previous:
+        description: "The release to update from (X.Y.Z); empty: the latest release."
+        type: string
+        required: false
+  workflow_call:
+    inputs:
+      previous:
+        description: "The release to update from (X.Y.Z); empty: the latest release."
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upgrade-${{ github.ref }}-${{ inputs.previous }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The previous release's image
+        id: previous
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PREVIOUS: ${{ inputs.previous }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PREVIOUS" ]; then
+            if ! PREVIOUS=$(gh release view --json tagName --jq .tagName 2>/dev/null); then
+              echo "No release yet: nothing to update from." | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
+          PREVIOUS=${PREVIOUS#v}
+          if ! [[ "$PREVIOUS" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Not a release version: $PREVIOUS"
+            exit 1
+          fi
+          docker pull "ghcr.io/ownlabs-dev/owncms:$PREVIOUS"
+          image=$(docker inspect --format '{{index .RepoDigests 0}}' "ghcr.io/ownlabs-dev/owncms:$PREVIOUS")
+          echo "Updating from $PREVIOUS ($image)." >> "$GITHUB_STEP_SUMMARY"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+      - name: Build this version's image
+        if: steps.previous.outputs.image != ''
+        run: docker build -t owncms:upgrade-new .
+      - name: Update and check
+        if: steps.previous.outputs.image != ''
+        env:
+          OLD: ${{ steps.previous.outputs.image }}
+        run: scripts/upgrade-test.sh "$OLD" owncms:upgrade-new

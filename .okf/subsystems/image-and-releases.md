@@ -56,7 +56,10 @@ Copied from OwnMail and adapted ([OwnMail pattern](/decisions/ownmail-pattern.md
   `BREAKING CHANGE:` major, first release 0.1.0) and writes the notes. In
   `release` mode the image is pushed first, then the release is created
   with its tag; its notes end with `Image: ghcr.io/ownlabs-dev/owncms@sha256:…`.
-  Agents never run it.[^release-yml] [^next-version]
+  Before both modes, `upgrade.yml` (`scripts/upgrade-test.sh`) proves the
+  update from the previous release: data written through the API of the
+  previous image, checked by the new build on the same volume (skipped
+  before the first release). Agents never run it.[^release-yml] [^next-version]
 * **systemd.** `deploy/owncms.service` runs the binary as user `owncms`
   with its data in `/var/lib/owncms`, listening on `127.0.0.1:8080` for a
   reverse proxy, settings in `/etc/owncms/owncms.env`. It leaves out
@@ -65,10 +68,11 @@ Copied from OwnMail and adapted ([OwnMail pattern](/decisions/ownmail-pattern.md
 
 # Not taken over from OwnMail
 
-The proof of an update from the previous release (`upgrade.yml` with
-`internal/upgradetest`) and the MCP Registry listing are not part of
-OwnCMS yet; there is no release to update from. No low ports and no
-certificates of its own: Caddy terminates HTTPS.
+The MCP Registry listing (`mcp-registry.yml`, `server.json`) is not part
+of OwnCMS yet. The update proof is a shell script against the API instead
+of OwnMail's Go test package (`internal/upgradetest`), and there are no
+backups to restore in it yet. No low ports and no certificates of its own:
+Caddy terminates HTTPS.
 
 User docs: the wiki pages Docker, systemd and Releases.[^wiki]
 
