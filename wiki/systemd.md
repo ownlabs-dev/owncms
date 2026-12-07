@@ -58,8 +58,8 @@ cms.example.com {
 ## Updates and the admin password
 
 - Update: replace `/usr/local/bin/owncms` and `systemctl restart owncms`.
-  New releases are on the
-  [releases page](https://github.com/ownlabs-dev/owncms/releases).
+  OwnCMS shows on its Updates page when a new version is out; it cannot
+  replace itself here (see [[Updates|Updates]]).
 - Lost the admin password:
 
   ```sh

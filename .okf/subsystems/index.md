@@ -11,3 +11,4 @@
 * [Webhooks](webhooks.md) - Addresses of a site called with a signed POST when entries are published, unpublished, archived, deleted or restored; events recorded in the change's transaction, sent by a background loop with retries.
 * [Web interface](web-ui.md) - The administration at /admin/, a React app embedded in the binary with the build tag webui.
 * [Image and releases](image-and-releases.md) - The container image, the compose files with Caddy and Postgres, the systemd unit, and releases made by hand with the version from Conventional Commits.
+* [Updates](updates.md) - Looking for new releases, the Updates page, and installing them with the update container or a deploy hook, going back if the new version does not start.

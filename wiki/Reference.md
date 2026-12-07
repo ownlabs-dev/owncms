@@ -6,6 +6,7 @@
 |---------|------|
 | `owncms serve [flags]` | runs OwnCMS |
 | `owncms version` | prints the version |
+| `owncms updater [flags]` | the update container: replaces OwnCMS's container with a new release when an administrator asks, and goes back if it does not start (see [[Updates|Updates]]) |
 | `owncms admin reset-password [-data DIR] [-database URL] <email>` | sets a new password for a person, prints it once, turns their two-factor sign-in off and ends all their sessions |
 | `owncms backup init\|run\|list\|prune\|check\|forget [flags]` | backs up to a place described in a file; see [[Backups|Backups]] |
 | `owncms restore -list\|-snapshot <id\|latest> [flags]` | restores a whole instance into an empty data directory (and database); see [[Backups|Backups]] |
@@ -41,6 +42,8 @@ command line wins. `backup` and `restore` take only `OWNCMS_DATA` and
 | `-trusted-proxies` | empty | addresses or CIDRs of reverse proxies whose `X-Forwarded-For` and `X-Forwarded-Proto` are believed, separated by commas |
 | `-url` | empty | the address OwnCMS is reached at, such as `https://cms.example.com`, for the links in `llms.txt` and Markdown; empty takes it from each request |
 | `-max-upload` | `50` | the largest image or file that can be uploaded, in MB (1 to 10240) |
+| `-updates-dir` | empty | the volume shared with the update container, which then updates OwnCMS when an administrator asks; empty for none ([[Updates|Updates]]) |
+| `-update-check` | `true` | look for new versions every 6 hours (nothing about the server is sent); `false` turns it off for good |
 | `-insecure-http` | `false` | lets the session cookie work over plain HTTP on any host name (only for test setups; localhost always works) |
 | `-webhooks-allow-private` | `false` | lets [[webhooks|Webhooks]] call addresses on the server itself and in the local network, also over plain `http://`; only for trying webhooks out locally, never in production |
 

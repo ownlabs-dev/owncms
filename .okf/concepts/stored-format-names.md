@@ -3,7 +3,7 @@ type: Concept
 title: Stored-format names
 description: Names that are part of stored data, cookies or clients' configuration and must never change once released.
 tags: [compatibility, stored-format]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T09:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T12:00:00Z }
 sources:
   - id: activity-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/store/activity.go
@@ -11,6 +11,9 @@ sources:
   - id: api-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/api/api.go
     title: internal/api/api.go
+  - id: updates-go
+    resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/updates/files.go
+    title: internal/updates/files.go
   - id: tokens-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/control/tokens.go
     title: internal/control/tokens.go
@@ -47,12 +50,16 @@ sources:
 | `owncms:backup:command-line-recovery-key` | purpose of `backup-target.key` of `owncms backup` | the command line can no longer open its place |
 | the backup format: `config`, `objects/`, `snapshots/`, `locks/`, the `ownpanel-backup/v1/…` strings, the parts `owncms.db`, `owncms-db.jsonl`, `secret.key`, `media`, the dump format `owncms-database-dump` | places for backups ([Backup format](/concepts/backup-format.md)) | every backup made before; changes need a design review |
 | `backup-target.json` and its fields, `OWNCMS_BACKUP_*`, `backup-target.key`, `backup-cache/` | the command line's settings in the data directory | scripts and settings files |
+| `owncms:update-hook-token` | purpose of the sealed token of the deploy hook (table `update_settings`) | the saved token can no longer be opened |
+| label `dev.owncms.updatable=<id>`, `OWNCMS_UPDATER_ID`, the files `request.json`, `status.json`, `updater.json` in the shared volume and their JSON members | the update container and OwnCMS of different versions | updates with the update container |
+| the line `Image: ghcr.io/ownlabs-dev/owncms@sha256:…` in release notes, the tags `vX.Y.Z` | releases read by every running OwnCMS | servers stop offering or installing updates |
 | `twofactor:<sesam user id>` | purpose of authenticator app secrets (sesam's) | two-factor sign-in stops working |
 | `_pending` after the session cookie's name; `two_factor_required`, `invalid_code`, `sign_in_expired` | the waiting sign-in and its error codes | the sign-in screen |
 | `token`, `user`, `site`, `storage` | `activity.target_kind`, and `target_kind` in the activity log's answer | entries no longer point to what they are about |
 
-Purpose strings are added here when the first secret is sealed.[^api-go] [^tokens-go] [^webhooks-go]
+Purpose strings are added here when the first secret is sealed.[^api-go] [^tokens-go] [^webhooks-go] [^updates-go]
 
 [^api-go]: internal/api/api.go
 [^tokens-go]: internal/control/tokens.go
 [^webhooks-go]: internal/control/webhooks.go
+[^updates-go]: internal/updates/files.go

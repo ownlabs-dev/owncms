@@ -21,6 +21,7 @@
 - [[Docker|Docker]]
 - [[systemd|systemd]]
 - [[Releases|Releases]]
+- [[Updates|Updates]]
 - [[Reference|Reference]]
 - [[Backups|Backups]]
 
