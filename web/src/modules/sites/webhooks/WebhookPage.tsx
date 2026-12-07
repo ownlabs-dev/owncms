@@ -23,6 +23,8 @@ import {
   listDeliveries,
   listWebhooks,
   newWebhookSecret,
+  privateAddressesAllowed,
+  privateAddressesKey,
   sendAgain,
   sendTestEvent,
   updateWebhook,
@@ -223,6 +225,7 @@ type Errors = { name?: string; url?: string; events?: string; types?: string }
 
 function WebhookForm({ site, hook }: { site: Site; hook: Webhook | null }) {
   const types = useQuery({ queryKey: typesKey(site.key), queryFn: () => listTypes(site.key) })
+  const privateAllowed = useQuery({ queryKey: privateAddressesKey, queryFn: privateAddressesAllowed, staleTime: Infinity }).data === true
   const [draft, setDraft] = useState<WebhookInput>(
     hook
       ? { name: hook.name, url: hook.url, events: hook.events, types: hook.types, enabled: hook.enabled }
@@ -288,7 +291,11 @@ function WebhookForm({ site, hook }: { site: Site; hook: Webhook | null }) {
               <FieldLabel>Address</FieldLabel>
               <Input value={draft.url} autoComplete="off" spellCheck={false} inputMode="url" placeholder="https://example.com/rebuild"
                 onValueChange={(v) => set('url', v)} />
-              <FieldDescription>OwnCMS sends the event there. Only addresses on the internet are called, not ones in your own network.</FieldDescription>
+              <FieldDescription>
+                {privateAllowed
+                  ? 'OwnCMS sends the event there. This server is set up for trying webhooks out: it also calls addresses on itself and in your own network, and ones starting with http://.'
+                  : 'OwnCMS sends the event there. Only addresses on the internet are called, not ones in your own network.'}
+              </FieldDescription>
               {errors.url ? <FieldError match>{errors.url}</FieldError> : null}
             </Field>
           </div>

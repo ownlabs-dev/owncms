@@ -4,7 +4,6 @@ import { toast } from '@ui-sdk/react/toast'
 import { useState } from 'react'
 import { errorMessage } from '../../shared/api/index.ts'
 import { ADD, AREA } from '../../shared/areas/index.ts'
-import { formatDateTime } from '../../shared/format/index.ts'
 import { usePageTitle } from '../../shared/hooks/index.ts'
 import { useMutation, useQuery, wentThrough } from '../../shared/query/index.ts'
 import { guideHref, hrefFor } from '../../shared/routing/index.ts'
@@ -138,8 +137,7 @@ function PlacesList() {
                           <li>{KIND_LABEL[place.settings.kind]}</li>
                           <li className="backups-where">{whereText(place.settings)}</li>
                           <li>
-                            {scheduleText(place.schedule.times)}
-                            {place.next_run ? `, next ${formatDateTime(place.next_run)}` : ''}
+                            {scheduleText(place.schedule.times, place.next_run)}
                           </li>
                         </ul>
                       </div>

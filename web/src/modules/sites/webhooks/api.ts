@@ -1,4 +1,5 @@
 import { encodeSegment, request } from '../../../shared/api/index.ts'
+import type { SessionInfo } from '../../../shared/session/index.ts'
 import type { Delivery, Webhook, WebhookInput, WebhookWithSecret } from './types.ts'
 
 const hooksPath = (siteId: string) => `/sites/${encodeSegment(siteId)}/webhooks`
@@ -6,6 +7,15 @@ const hookPath = (siteId: string, id: string) => `${hooksPath(siteId)}/${encodeS
 
 export const webhooksKey = (siteId: string) => ['sites', siteId, 'webhooks'] as const
 export const deliveriesKey = (siteId: string, id: string) => ['sites', siteId, 'webhooks', id, 'deliveries'] as const
+
+// Whether the server lets webhooks call addresses in the local network (a setting of the server, read
+// from the session's answer).
+export const privateAddressesKey = ['session', 'webhooks-allow-private'] as const
+
+export async function privateAddressesAllowed(): Promise<boolean> {
+  const info = await request<SessionInfo>('/session')
+  return info.webhooks_allow_private === true
+}
 
 export async function listWebhooks(siteId: string): Promise<Webhook[]> {
   return (await request<Webhook[] | null>(hooksPath(siteId))) ?? []

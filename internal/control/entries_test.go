@@ -3,6 +3,7 @@ package control
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -189,6 +190,32 @@ func TestEntryReferences(t *testing.T) {
 		if _, err := svc.UpdateEntry(ctx, admin, "blog", post.ID, EntryChange{Values: map[string]any{"author": ada.ID}}); err != nil {
 			t.Fatal(err)
 		}
+	})
+}
+
+// An entry is named by its id or "<type>/<slug>"; a bare slug is not
+// found, and the answer says how to name it.
+func TestEntryNamedBySlugAlone(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, st *store.Store) {
+		ctx := context.Background()
+		svc, admin := setUp(t, st)
+		blogSetup(t, svc, admin)
+		post, err := svc.CreateEntry(ctx, admin, "blog", "post", NewEntry{Slug: "composting", Values: vals(t, `{"title": {"de": "Kompost"}}`)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, ref := range []string{post.ID, "post/composting"} {
+			if got, err := svc.Entry(ctx, admin, "blog", ref); err != nil || got.ID != post.ID {
+				t.Fatalf("Entry(%q) = %v, %v", ref, got.ID, err)
+			}
+		}
+		_, err = svc.Entry(ctx, admin, "blog", "composting")
+		wantKind(t, err, NotFound)
+		if msg := err.Error(); !strings.Contains(msg, `"composting"`) || !strings.Contains(msg, `"<type>/<slug>"`) {
+			t.Errorf("the answer to a bare slug does not say how to name an entry: %q", msg)
+		}
+		_, err = svc.Entry(ctx, admin, "blog", "post/nothing")
+		wantKind(t, err, NotFound)
 	})
 }
 

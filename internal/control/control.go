@@ -132,6 +132,11 @@ func New(ctx context.Context, cfg Config) (*Service, error) {
 // Version is the version OwnCMS was built as.
 func (s *Service) Version() string { return s.version }
 
+// WebhooksAllowPrivate tells whether webhooks may call addresses on this
+// machine and the local network (-webhooks-allow-private), so the web
+// interface can say which addresses are called.
+func (s *Service) WebhooksAllowPrivate() bool { return s.hooks.private }
+
 // Run does the background work until ctx ends: removing ended sessions,
 // emptying the bin of entries, sending webhooks, the backups that are due
 // and looking for new versions.

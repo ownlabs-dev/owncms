@@ -38,9 +38,10 @@ services:
       # The update container replaces only this container.
       dev.owncms.updatable: ${COMPOSE_PROJECT_NAME:-owncms}
     environment:
-      # The address OwnCMS is reached at, for the links in llms.txt and
-      # Markdown.
-      OWNCMS_URL: https://${OWNCMS_DOMAIN:?the name OwnCMS is reached at, e.g. cms.example.com}
+      # The address OwnCMS is reached at, for the addresses of images and
+      # files and the links in llms.txt and Markdown. With HTTPS_PORT other
+      # than 443, set OWNCMS_URL=https://<OWNCMS_DOMAIN>:<HTTPS_PORT> in .env.
+      OWNCMS_URL: ${OWNCMS_URL:-https://${OWNCMS_DOMAIN:?the name OwnCMS is reached at, e.g. cms.example.com}}
       # Only Caddy reaches port 8080; its X-Forwarded-For/-Proto are
       # believed (the visitor's address for sign-in limits, and HTTPS for
       # the secure session cookie). Caddy's fixed address below.

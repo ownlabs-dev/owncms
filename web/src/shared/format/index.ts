@@ -86,3 +86,11 @@ export function formatReleaseDate(id: string, options?: DateFormatOptions): stri
   const date = parseReleaseDate(id)
   return date ? formatDateTime(date, options) : 'Unknown date'
 }
+
+/** A size for people, the same everywhere: "512 bytes", "820 KB", "3.4 MB", "1.2 GB" (steps of 1024). */
+export function formatSize(bytes: number): string {
+  if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(1)} GB`
+  if (bytes >= 1024 ** 2) return `${(bytes / 1024 ** 2).toFixed(1)} MB`
+  if (bytes >= 1024) return `${Math.floor(bytes / 1024)} KB`
+  return `${bytes} bytes`
+}

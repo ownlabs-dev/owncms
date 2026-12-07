@@ -410,7 +410,7 @@ func backupRunDetail(r store.BackupRun) string {
 		return fmt.Sprintf("backup failed (%s): %s", how, r.Error)
 	}
 	d := fmt.Sprintf("backup %s (%s): %d files, %s; %s new, %s uploaded", r.SnapshotID, how, r.Files,
-		byteSize(r.Bytes), byteSize(r.NewBytes), byteSize(r.Uploaded))
+		SizeText(r.Bytes), SizeText(r.NewBytes), SizeText(r.Uploaded))
 	if r.Pruned > 0 {
 		d += fmt.Sprintf("; %d old backups removed", r.Pruned)
 	}
@@ -421,19 +421,6 @@ func backupRunDetail(r store.BackupRun) string {
 		d += "; " + r.Error
 	}
 	return d
-}
-
-func byteSize(n int64) string {
-	const unit = 1024
-	if n < unit {
-		return fmt.Sprintf("%d B", n)
-	}
-	div, exp := int64(unit), 0
-	for m := n / unit; m >= unit; m /= unit {
-		div *= unit
-		exp++
-	}
-	return fmt.Sprintf("%.1f %ciB", float64(n)/float64(div), "KMGTPE"[exp])
 }
 
 // ---- daily times ----

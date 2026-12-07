@@ -56,7 +56,8 @@ func (s *Server) setup(w http.ResponseWriter, r *http.Request) {
 }
 
 // session tells whether setup is needed, who is signed in (user null:
-// nobody) and the version.
+// nobody) and the version; to someone signed in also whether webhooks may
+// call addresses in the local network.
 func (s *Server) session(w http.ResponseWriter, r *http.Request) {
 	needed, err := s.Control.SetupRequired(r.Context())
 	if err != nil {
@@ -64,9 +65,10 @@ func (s *Server) session(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	body := struct {
-		SetupRequired bool          `json:"setup_required"`
-		User          *control.User `json:"user"`
-		Version       string        `json:"version"`
+		SetupRequired        bool          `json:"setup_required"`
+		User                 *control.User `json:"user"`
+		Version              string        `json:"version"`
+		WebhooksAllowPrivate bool          `json:"webhooks_allow_private"`
 	}{SetupRequired: needed, Version: s.Control.Version()}
 	if a := actorOf(r); a.Via != "" {
 		me, err := s.Control.Me(r.Context(), a)
@@ -75,6 +77,7 @@ func (s *Server) session(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		body.User = &me
+		body.WebhooksAllowPrivate = s.Control.WebhooksAllowPrivate()
 	}
 	writeJSON(w, http.StatusOK, body)
 }

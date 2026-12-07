@@ -170,7 +170,7 @@ function ScheduleSection({ place }: { place: Place }) {
   return (
     <Section
       title="Schedule and keeping"
-      description={`${scheduleText(place.schedule.times)}${place.next_run ? `, next on ${formatDateTime(place.next_run)}` : ''}. ${retentionText(place.retention)}.`}
+      description={`${scheduleText(place.schedule.times, place.next_run)}. ${retentionText(place.retention)}.`}
     >
       <form className="form backups-form" onSubmit={submit} noValidate>
         <ScheduleFields draft={draft} errors={errors} set={set} />

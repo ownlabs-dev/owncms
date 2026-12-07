@@ -69,8 +69,14 @@ describe('words', () => {
     expect(sizeText(3 * 1024 * 1024)).toBe('3.0 MB')
     expect(sizeText(5 * 1024 ** 3)).toBe('5.0 GB')
     expect(scheduleText([])).toBe('Only when you start one')
-    expect(scheduleText(['03:00'])).toBe('Every day at 03:00')
-    expect(scheduleText(['03:00', '12:00', '18:00'])).toBe('Every day at 03:00, 12:00 and 18:00')
+    expect(scheduleText(['03:00'])).toBe('Every day at 03:00 (server time)')
+    expect(scheduleText(['03:00', '12:00', '18:00'])).toBe('Every day at 03:00, 12:00 and 18:00 (server time)')
+    // The next backup on the server's clock, whatever the browser's time zone.
+    for (const timeZone of ['UTC', 'Pacific/Auckland', 'America/Los_Angeles']) {
+      expect(scheduleText(['03:00'], '2026-12-08T03:00:00+01:00', { locale: 'en-US', timeZone })).toBe(
+        'Every day at 03:00 (server time), next on Dec 8, 2026 at 03:00',
+      )
+    }
     expect(retentionText({ last: 0, daily: 7, weekly: 4, monthly: 6 })).toBe(
       'Keeps one a day for 7 days, one a week for 4 weeks and one a month for 6 months',
     )

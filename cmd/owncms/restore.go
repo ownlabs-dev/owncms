@@ -130,7 +130,7 @@ func restore(ctx context.Context, cfg target.Config, key repo.RecoveryKey, dataD
 		Progress: func(p repo.RestoreProgress) {
 			if now := time.Now(); now.Sub(last) >= 2*time.Second {
 				last = now
-				fmt.Fprintf(stderr, "  %d files, %s\n", p.Files, byteSize(p.Bytes))
+				fmt.Fprintf(stderr, "  %d files, %s\n", p.Files, control.SizeText(p.Bytes))
 			}
 		},
 	})
@@ -143,7 +143,7 @@ func restore(ctx context.Context, cfg target.Config, key repo.RecoveryKey, dataD
 	if len(rep.Skipped) > 0 {
 		fmt.Fprintf(stderr, "Not restored (unknown to this OwnCMS): %s\n", cleanText(strings.Join(rep.Skipped, ", ")))
 	}
-	fmt.Fprintf(stderr, "Restored: %d files, %d folders, %s; the database %s", rep.Files, rep.Dirs, byteSize(rep.Bytes), rep.Database)
+	fmt.Fprintf(stderr, "Restored: %d files, %d folders, %s; the database %s", rep.Files, rep.Dirs, control.SizeText(rep.Bytes), rep.Database)
 	if rep.Rows > 0 {
 		fmt.Fprintf(stderr, " (%d rows)", rep.Rows)
 	}

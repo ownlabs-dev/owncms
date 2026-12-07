@@ -212,7 +212,7 @@ func backupCommand(ctx context.Context, args []string, stdout, stderr io.Writer)
 			fmt.Fprintf(stdout, "%s %s\n", strings.ToLower(verb), cleanText(s.ID))
 		}
 		fmt.Fprintf(stderr, "%s %d backups and %d unused pieces (%s); kept %d backups.\n",
-			verb, len(sum.Removed), sum.DeletedObjects, byteSize(sum.DeletedBytes), len(sum.Kept))
+			verb, len(sum.Removed), sum.DeletedObjects, control.SizeText(sum.DeletedBytes), len(sum.Kept))
 	case "check":
 		pr := &progressPrinter{w: stderr, every: 10 * time.Second}
 		res, err := r.Check(ctx, repo.CheckOptions{ReadData: *readData, Progress: pr.check})
@@ -434,14 +434,14 @@ func listSnapshots(ctx context.Context, r *repo.Repo, stdout, stderr io.Writer) 
 			continue
 		}
 		fmt.Fprintf(stdout, "%-34s  %-20s  %-16s  %8d  %10s  %s\n", cleanText(s.ID), when,
-			cleanText(s.Host), s.Files, byteSize(s.Bytes), cleanText(strings.Join(s.Parts, " ")))
+			cleanText(s.Host), s.Files, control.SizeText(s.Bytes), cleanText(strings.Join(s.Parts, " ")))
 	}
 	return nil
 }
 
 func printBackupSummary(w io.Writer, s repo.BackupSummary) {
 	fmt.Fprintf(w, "Backup %s done in %s: %d files, %s; new: %s in %d pieces, uploaded %s",
-		cleanText(s.SnapshotID), s.Duration.Round(time.Second), s.Files, byteSize(s.Bytes), byteSize(s.NewBytes), s.NewObjects, byteSize(s.Uploaded))
+		cleanText(s.SnapshotID), s.Duration.Round(time.Second), s.Files, control.SizeText(s.Bytes), control.SizeText(s.NewBytes), s.NewObjects, control.SizeText(s.Uploaded))
 	if s.CachedFiles > 0 {
 		fmt.Fprintf(w, "; %d files unchanged since the last run", s.CachedFiles)
 	}
@@ -485,7 +485,7 @@ func (p *progressPrinter) due() bool {
 
 func (p *progressPrinter) print(b repo.BackupProgress) {
 	if p.due() {
-		fmt.Fprintf(p.w, "… %s: %d files, %s read, %s new, %s uploaded\n", cleanText(b.Part), b.Files, byteSize(b.Bytes), byteSize(b.NewBytes), byteSize(b.Uploaded))
+		fmt.Fprintf(p.w, "… %s: %d files, %s read, %s new, %s uploaded\n", cleanText(b.Part), b.Files, control.SizeText(b.Bytes), control.SizeText(b.NewBytes), control.SizeText(b.Uploaded))
 	}
 }
 
@@ -514,17 +514,4 @@ func cleanText(s string) string {
 		}
 		return r
 	}, s)
-}
-
-func byteSize(n int64) string {
-	const unit = 1024
-	if n < unit {
-		return fmt.Sprintf("%d B", n)
-	}
-	div, exp := int64(unit), 0
-	for m := n / unit; m >= unit; m /= unit {
-		div *= unit
-		exp++
-	}
-	return fmt.Sprintf("%.1f %ciB", float64(n)/float64(div), "KMGTPE"[exp])
 }

@@ -272,13 +272,17 @@ func (s *Service) UploadMedium(ctx context.Context, a Actor, siteRef string, n N
 		return Medium{}, storeError(err)
 	}
 	v := mediumView(site, created)
-	s.record(ctx, a, "medium.upload", site.Name+" / "+v.Name, fmt.Sprintf("%s, %s", typ, sizeText(size)))
+	s.record(ctx, a, "medium.upload", site.Name+" / "+v.Name, fmt.Sprintf("%s, %s", typ, SizeText(size)))
 	return v, nil
 }
 
-// sizeText writes a size for people: "820 KB", "3.4 MB".
-func sizeText(n int64) string {
+// SizeText writes a size for people, the same way everywhere (the activity
+// log, the command line and the web interface): "512 bytes", "820 KB",
+// "3.4 MB", "1.2 GB", in steps of 1024.
+func SizeText(n int64) string {
 	switch {
+	case n >= 1<<30:
+		return fmt.Sprintf("%.1f GB", float64(n)/(1<<30))
 	case n >= 1<<20:
 		return fmt.Sprintf("%.1f MB", float64(n)/(1<<20))
 	case n >= 1<<10:
