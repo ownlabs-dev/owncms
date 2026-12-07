@@ -259,6 +259,35 @@ func TestWebhookDeliveries(t *testing.T) {
 			t.Fatal("sent to a webhook that is turned off")
 		}
 
+		// Sent again by hand while it waits for a retry: the waiting one stops.
+		on := true
+		if _, err := svc.UpdateWebhook(ctx, admin, "blog", hook.ID, WebhookChange{Enabled: &on}); err != nil {
+			t.Fatal(err)
+		}
+		rec.answer(http.StatusBadGateway)
+		if _, err := svc.UnpublishEntry(ctx, admin, "blog", e2.ID, 0, ""); err != nil {
+			t.Fatal(err)
+		}
+		svc.deliverDue(ctx)
+		rec.take()
+		list, _ = svc.WebhookDeliveries(ctx, admin, "blog", hook.ID, 0)
+		waiting := list[0]
+		if waiting.State != store.DeliveryPending || waiting.Event != EventUnpublish {
+			t.Fatalf("waiting %+v", waiting)
+		}
+		rec.answer(http.StatusOK)
+		if again, err := svc.RedeliverWebhook(ctx, admin, "blog", hook.ID, waiting.ID); err != nil || again.State != store.DeliveryDelivered {
+			t.Fatalf("sent again %+v %v", again, err)
+		}
+		*now = now.Add(time.Hour)
+		svc.deliverDue(ctx)
+		if got = rec.take(); len(got) != 1 {
+			t.Fatalf("%d requests: the waiting delivery was retried as well", len(got))
+		}
+		if d, _ := svc.WebhookDelivery(ctx, admin, "blog", hook.ID, waiting.ID); d.State != store.DeliveryFailed || d.NextAt != nil {
+			t.Fatalf("the waiting one %+v", d)
+		}
+
 		// A new secret: the old one no longer verifies.
 		rotated, err := svc.RotateWebhookSecret(ctx, admin, "blog", hook.ID)
 		if err != nil || rotated.Secret == hook.Secret || !strings.HasPrefix(rotated.Secret, WebhookSecretPrefix) {

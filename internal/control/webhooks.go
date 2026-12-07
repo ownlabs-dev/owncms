@@ -555,6 +555,14 @@ func (s *Service) RedeliverWebhook(ctx context.Context, a Actor, siteRef, id, de
 	if err != nil {
 		return Delivery{}, storeError(err)
 	}
+	// One still waiting for its next attempt stops: the new delivery
+	// takes its place, so the receiver does not get the event twice.
+	if old.State == store.DeliveryPending {
+		old.State, old.NextAt, old.Error = store.DeliveryFailed, nil, "sent again by hand as a new delivery"
+		if err := s.store.SaveAttempt(ctx, old); err != nil {
+			return Delivery{}, storeError(err)
+		}
+	}
 	d, err := s.sendNow(ctx, w, store.Delivery{WebhookID: w.ID, EventID: old.EventID, Event: old.Event, Payload: old.Payload})
 	if err != nil {
 		return Delivery{}, err
@@ -654,7 +662,8 @@ func (s *Service) hookClient() *http.Client {
 // 2xx answer, else pending with the next pause, or failed when the
 // pauses are used up (a test event is never retried).
 func (s *Service) attempt(ctx context.Context, w store.Webhook, d store.Delivery) store.Delivery {
-	now := s.now()
+	// Whole seconds in UTC, as the store keeps them.
+	now := s.now().UTC().Truncate(time.Second)
 	d.Attempts++
 	d.LastAt = &now
 	d.StatusCode, d.Response, d.Error, d.DurationMS = 0, "", "", 0

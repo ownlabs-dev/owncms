@@ -5,7 +5,7 @@ import { Input } from '@ui-sdk/react/input'
 import { Radio, RadioGroup, RadioIndicator } from '@ui-sdk/react/radio'
 import { Switch, SwitchThumb } from '@ui-sdk/react/switch'
 import { toast } from '@ui-sdk/react/toast'
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { ApiError, errorMessage } from '../../shared/api/index.ts'
 import { usePageTitle } from '../../shared/hooks/index.ts'
 import { useMutation, wentThrough } from '../../shared/query/index.ts'
@@ -19,6 +19,8 @@ import { keyProblem, languageName, nameProblem, siteHref } from './rules.ts'
 import { SiteNotFound } from './SiteOverview.tsx'
 import type { Site, SiteChange } from './types.ts'
 import { useSite } from './useSite.ts'
+import { WebhookPage } from './webhooks/WebhookPage.tsx'
+import { WebhooksSection } from './webhooks/WebhooksSection.tsx'
 import { ContentAddresses, WebsiteKeys } from './WebsiteKeys.tsx'
 
 // Someone else changed the site since it was loaded: the page shows their change (every change reloads
@@ -325,6 +327,8 @@ function Settings({ site }: { site: Site }) {
 
       <WebsiteKeys site={site} />
 
+      <WebhooksSection site={site} />
+
       <Section title="History" description="Every change of an entry is kept as a version you can compare and go back to.">
         <KeepSetting site={site} onSave={save} />
       </Section>
@@ -351,11 +355,10 @@ function Settings({ site }: { site: Site }) {
   )
 }
 
-export function SiteSettings({ siteKey }: { siteKey: string }) {
+// A site's settings pages are for administrators only.
+function AdminSite({ siteKey, children }: { siteKey: string; children: (site: Site) => ReactNode }) {
   const { user } = useSession()
   const { sites, site } = useSite(siteKey)
-  usePageTitle(site ? `Settings of ${site.name}` : null)
-
   if (sites.status === 'pending') return <LoadingState label="Loading the site…" />
   if (sites.status === 'error') {
     return <ErrorState title="Couldn't load the site" message={errorMessage(sites.error)} onRetry={() => sites.refetch()} />
@@ -370,10 +373,25 @@ export function SiteSettings({ siteKey }: { siteKey: string }) {
       />
     )
   }
+  return children(site)
+}
+
+export function SiteSettings({ siteKey }: { siteKey: string }) {
+  const { site } = useSite(siteKey)
+  usePageTitle(site ? `Settings of ${site.name}` : null)
   return (
-    <>
-      <PageHeader title="Settings" description={site.name} />
-      <Settings site={site} />
-    </>
+    <AdminSite siteKey={siteKey}>
+      {(site) => (
+        <>
+          <PageHeader title="Settings" description={site.name} />
+          <Settings site={site} />
+        </>
+      )}
+    </AdminSite>
   )
+}
+
+// A webhook of a site (id "new" adds one); the page sets its own title.
+export function SiteWebhook({ siteKey, id }: { siteKey: string; id: string }) {
+  return <AdminSite siteKey={siteKey}>{(site) => <WebhookPage site={site} id={id === 'new' ? null : id} />}</AdminSite>
 }

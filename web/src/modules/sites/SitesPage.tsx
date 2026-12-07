@@ -10,7 +10,7 @@ import { SearchPage } from './content/SearchPage.tsx'
 import { TypeEditor } from './content/TypeEditor.tsx'
 import { TypesPage } from './content/TypesPage.tsx'
 import { SiteNotFound, SiteOverview } from './SiteOverview.tsx'
-import { SiteSettings } from './SiteSettings.tsx'
+import { SiteSettings, SiteWebhook } from './SiteSettings.tsx'
 import { SitesList } from './SitesList.tsx'
 import { useSite } from './useSite.ts'
 
@@ -55,6 +55,7 @@ export function SitesPage({ segments }: ModuleProps) {
   if (!key) return <SitesList />
   if (!page && rest.length === 0) return <SiteOverview siteKey={key} />
   if (page === 'settings' && rest.length === 0) return <SiteSettings siteKey={key} />
+  if (page === 'settings' && rest[0] === 'webhooks' && rest.length === 2) return <SiteWebhook siteKey={key} id={rest[1]} />
   if (page === 'types' || page === 'content' || page === 'media' || page === 'search') return <ContentPage siteKey={key} segments={[page, ...rest]} />
   return <SiteOverview siteKey={key} missingPage />
 }
