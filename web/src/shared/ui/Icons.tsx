@@ -264,3 +264,11 @@ export function SignOutIcon() {
     </svg>
   )
 }
+
+export function UpdateIcon() {
+  return (
+    <svg {...common}>
+      <path d="M21 12a9 9 0 0 1-15.5 6.2M3 12a9 9 0 0 1 15.5-6.2M21 4v5h-5M3 20v-5h5" />
+    </svg>
+  )
+}

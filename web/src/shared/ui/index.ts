@@ -31,6 +31,7 @@ export {
   SignOutIcon,
   StackIcon,
   StatusIcon,
+  UpdateIcon,
   UploadIcon,
 } from './Icons.tsx'
 export { FormDialog } from './FormDialog.tsx'

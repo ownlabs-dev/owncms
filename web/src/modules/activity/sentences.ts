@@ -118,6 +118,30 @@ function describeBackupPlace(detail: string): string {
     .replace(', with the backups already there', ', with the backups already there')
 }
 
+// How OwnCMS updates, as the server writes it ("updates with the update container" and so on), in words.
+function describeUpdateSetting(change: string): string {
+  switch (change) {
+    case 'looks for new versions':
+      return 'Looks for new versions'
+    case 'does not look for new versions':
+      return 'No longer looks for new versions'
+    case 'updates with the update container':
+      return 'Updates on this server by itself'
+    case 'updates with the deploy hook':
+      return 'Updates through the hosting platform'
+    case 'updates by hand':
+      return 'Updated by hand'
+    case 'deploy hook removed':
+      return 'Address of the hosting platform removed'
+    case 'deploy hook token changed':
+      return 'New token for the hosting platform'
+    case 'deploy hook token removed':
+      return 'Token for the hosting platform removed'
+  }
+  if (change.startsWith('deploy hook ')) return `Calls ${change.slice('deploy hook '.length)}`
+  return capitalize(change)
+}
+
 export function describeDetail({ action, detail }: Pick<Activity, 'action' | 'detail'>): string {
   if (!detail) return ''
   switch (action) {
@@ -192,6 +216,12 @@ export function describeDetail({ action, detail }: Pick<Activity, 'action' | 'de
     case 'backup.recovery_key_shown':
     case 'backup.recovery_key_confirmed':
       return ''
+    case 'update.start':
+      return detail
+        .replace(/^from (\S+) with the update container$/, 'From version $1 · on this server by itself')
+        .replace(/^from (\S+) with the deploy hook$/, 'From version $1 · through the hosting platform')
+    case 'update.settings':
+      return detail.split('; ').map(describeUpdateSetting).join(' · ')
     case 'medium.upload': {
       // "<type>, <size>", such as "image/png, 820 KB".
       const [type, size] = detail.split(', ')
@@ -308,6 +338,10 @@ export function describeActivity({ actor, action, target }: Entry): string {
       return `${who} looked at the recovery key of the backups`
     case 'backup.recovery_key_confirmed':
       return `${who} confirmed that the recovery key of the backups is kept safe`
+    case 'update.start':
+      return about(target, (t) => `${who} started the update to version ${t}`, `${who} started an update`)
+    case 'update.settings':
+      return `${who} changed how OwnCMS updates`
     case 'type.create':
       return about(target, (t) => `${who} added the content type ${t}`, `${who} added a content type`)
     case 'type.update':
