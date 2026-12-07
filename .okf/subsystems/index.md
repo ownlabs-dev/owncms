@@ -7,4 +7,5 @@
 * [Media](media.md) - Images and files of a site, content in the data directory or on S3/SFTP storages with sealed keys, checked by their content, used by medium fields, delivered by the read API with variants.
 * [Search](search.md) - Full-text search over entries, per language and for drafts and published values apart, kept in search_docs in the entry's transaction; FTS5 on SQLite, a tsvector with a GIN index on Postgres, Go in the memory store.
 * [Read API for websites](read-api.md) - internal/content at /content/<site>/, published content as JSON, Markdown per entry and llms.txt, read keys and preview keys, ETags.
+* [Webhooks](webhooks.md) - Addresses of a site called with a signed POST when entries are published, unpublished, archived, deleted or restored; events recorded in the change's transaction, sent by a background loop with retries.
 * [Web interface](web-ui.md) - The administration at /admin/, a React app embedded in the binary with the build tag webui.

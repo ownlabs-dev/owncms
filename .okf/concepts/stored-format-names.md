@@ -3,7 +3,7 @@ type: Concept
 title: Stored-format names
 description: Names that are part of stored data, cookies or clients' configuration and must never change once released.
 tags: [compatibility, stored-format]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T08:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T09:00:00Z }
 sources:
   - id: activity-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/store/activity.go
@@ -14,6 +14,9 @@ sources:
   - id: tokens-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/control/tokens.go
     title: internal/control/tokens.go
+  - id: webhooks-go
+    resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/control/webhooks.go
+    title: internal/control/webhooks.go
 ---
 
 # Frozen once released
@@ -36,11 +39,16 @@ sources:
 | purpose strings of sealed secrets | panzerschrank | sealed values can no longer be opened |
 | `affects_entries`, `password_change_required` and the other error codes | for programs | scripts and AI programs that react to them |
 | `owncms:storage:<storage id>` | purpose of the sealed keys of a storage for media | the storage can no longer be reached |
+| `owncms:webhook:<webhook id>` | purpose of the sealed secret of a webhook | the webhook can no longer sign; a new secret must be made |
+| `ocmw_` | prefix of webhook secrets | secret scanners |
+| `X-Owncms-Event`, `X-Owncms-Delivery`, `X-Owncms-Signature` (`t=<unix>,v1=<hex HMAC-SHA256 of "<t>.<body>">`) | headers of webhook deliveries | every receiver that checks them |
+| the webhook events (`entry.publish`, `entry.unpublish`, `entry.archive`, `entry.delete`, `entry.restore`, `test`) and the payload members (`id`, `event`, `at`, `site`, `entry` with `id`, `type`, `slug`, `title`, `published_at`) | webhook deliveries; the API and MCP tools of webhooks | every receiver and script that reads them |
 | `twofactor:<sesam user id>` | purpose of authenticator app secrets (sesam's) | two-factor sign-in stops working |
 | `_pending` after the session cookie's name; `two_factor_required`, `invalid_code`, `sign_in_expired` | the waiting sign-in and its error codes | the sign-in screen |
 | `token`, `user`, `site`, `storage` | `activity.target_kind`, and `target_kind` in the activity log's answer | entries no longer point to what they are about |
 
-Purpose strings are added here when the first secret is sealed.[^api-go] [^tokens-go]
+Purpose strings are added here when the first secret is sealed.[^api-go] [^tokens-go] [^webhooks-go]
 
 [^api-go]: internal/api/api.go
 [^tokens-go]: internal/control/tokens.go
+[^webhooks-go]: internal/control/webhooks.go

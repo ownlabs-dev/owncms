@@ -44,6 +44,8 @@ password, never by a program with a token.
 | `upload_medium` | add an image or file, fetched from a public address (`url`) or sent along (`data`, base64, up to 2 MB); give images an alternative text |
 | `update_medium`, `delete_medium` | change the name or alternative texts; delete one no entry uses (see [[Media|Media]]) |
 | `list_content_keys`, `create_content_key`, `delete_content_key` | keys websites read a site's content with (administrators; see [[Reading content|Reading-Content]]) |
+| `list_webhooks`, `create_webhook`, `update_webhook`, `delete_webhook` | addresses called when entries change (administrators; the secret is shown once, when it is added; see [[Webhooks|Webhooks]]) |
+| `list_webhook_deliveries`, `redeliver_webhook`, `test_webhook` | what was sent to a webhook and how it went; send one again; send a test event |
 
 `describe_site` lists a site's content types too. Every change of an entry needs a **reason** in one sentence, which the activity log shows.
 

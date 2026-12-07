@@ -10,7 +10,7 @@ program, on your own server.
 
 > **Early stage.** OwnCMS is being built in the open. Today it keeps sites,
 > content types and entries with their history, gives AI programs tools for
-> all of it and websites a read API; images and files and search are in; webhooks come next
+> all of it and websites a read API; images and files, search and webhooks are in; Docker images, backups and updates come next
 > ([roadmap](.okf/roadmap.md)).
 
 ## Why OwnCMS

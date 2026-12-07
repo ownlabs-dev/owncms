@@ -20,7 +20,7 @@ Each step is one or more pull requests and updates this list. Version 1 is the m
 | 4 | MCP tools generated per content type, the public read API with preview tokens, `llms.txt` and Markdown per entry | done | [#9](https://github.com/ownlabs-dev/owncms/issues/9), [#10](https://github.com/ownlabs-dev/owncms/issues/10) |
 | 5 | Media on depot | done | [#11](https://github.com/ownlabs-dev/owncms/issues/11), [#32](https://github.com/ownlabs-dev/owncms/issues/32) |
 | 6 | Full-text search: FTS5 on SQLite, tsvector on Postgres | done | [#12](https://github.com/ownlabs-dev/owncms/issues/12) |
-| 7 | Webhooks on publish, unpublish and delete | | [#13](https://github.com/ownlabs-dev/owncms/issues/13) |
+| 7 | Webhooks on publish, unpublish and delete | done | [#13](https://github.com/ownlabs-dev/owncms/issues/13) |
 | 8 | Docker image, compose file, backups and updates as in OwnMail | | [#14](https://github.com/ownlabs-dev/owncms/issues/14), [#15](https://github.com/ownlabs-dev/owncms/issues/15), [#16](https://github.com/ownlabs-dev/owncms/issues/16) |
 
 # After version 1

@@ -23,6 +23,7 @@ command line wins.
 | `-url` | empty | the address OwnCMS is reached at, such as `https://cms.example.com`, for the links in `llms.txt` and Markdown; empty takes it from each request |
 | `-max-upload` | `50` | the largest image or file that can be uploaded, in MB (1 to 10240) |
 | `-insecure-http` | `false` | lets the session cookie work over plain HTTP on any host name (only for test setups; localhost always works) |
+| `-webhooks-allow-private` | `false` | lets [[webhooks|Webhooks]] call addresses on the server itself and in the local network, also over plain `http://`; only for trying webhooks out locally, never in production |
 
 ## The data directory
 
@@ -31,7 +32,7 @@ command line wins.
 | `owncms.db` (with `-wal`, `-shm`) | the database, unless `-database` names Postgres |
 | `media/` | the content of uploaded images and files; back it up with the database |
 | `tmp/` | uploads while they are checked; emptied at every start |
-| `secret.key` | the key that seals secrets kept in the database (the keys of storages for media); back it up with the database, it cannot be made again |
+| `secret.key` | the key that seals secrets kept in the database (the keys of storages for media, the secrets of webhooks); back it up with the database, it cannot be made again |
 | `owncms.lock` | held while `owncms serve` runs, so two never use one directory |
 
 The directory is made accessible only to the user OwnCMS runs as.

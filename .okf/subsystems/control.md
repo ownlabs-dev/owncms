@@ -3,7 +3,7 @@ type: Subsystem
 title: Control
 description: internal/control, the single place of OwnCMS's operations, with sign-in, tokens and the activity log.
 tags: [control, permissions]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T07:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T09:00:00Z }
 sources:
   - id: activity-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/store/activity.go
@@ -24,8 +24,9 @@ sign-in itself) and returns a `control.Error` with a kind (`NotFound`,
 `Invalid`, `Conflict`, `Forbidden`, `Unauthenticated`, `Throttled`,
 `TooLarge`, `Internal`) and a message meant for people and AI programs.[^control-go]
 
-`Run` does the background work: today removing ended sessions and old
-attempt counters every hour.
+`Run` does the background work: removing ended sessions and old
+attempt counters every hour, emptying the bin of entries, and sending
+webhooks (see [Webhooks](/subsystems/webhooks.md)).
 
 # Sign-in
 
