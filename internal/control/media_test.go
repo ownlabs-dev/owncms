@@ -382,3 +382,19 @@ func TestMediaVariants(t *testing.T) {
 		}
 	})
 }
+
+// Sizes are written the same way in the activity log, on the command line
+// and in the web interface.
+func TestSizeText(t *testing.T) {
+	for n, want := range map[int64]string{
+		512:           "512 bytes",
+		657613:        "642 KB",
+		1<<20 - 1:     "1023 KB",
+		3565158:       "3.4 MB",
+		5 * (1 << 30): "5.0 GB",
+	} {
+		if got := SizeText(n); got != want {
+			t.Errorf("SizeText(%d) = %q, want %q", n, got, want)
+		}
+	}
+}

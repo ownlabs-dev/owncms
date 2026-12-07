@@ -50,14 +50,16 @@ Keep the settings in `.env` next to the compose file: every later
 | `OWNCMS_ACME_EMAIL` | optional but recommended: the certificate authority's contact; with it Caddy falls back to ZeroSSL when Let's Encrypt cannot issue |
 | `OWNCMS_IMAGE` | image to run, default `ghcr.io/ownlabs-dev/owncms:latest`; `…:X.Y.Z` stays on one version, `…:edge` follows development |
 | `OWNCMS_MAX_UPLOAD` | the largest upload in MB, default `32` |
-| `TZ` | time zone, default `UTC` |
+| `TZ` | time zone, default `UTC`; the times of scheduled backups are on this clock |
 | `CADDY_TLS` | `acme` (default) or `internal` (a certificate from Caddy's own authority, for tests); nothing else |
 | `HTTP_PORT`, `HTTPS_PORT` | the server's ports Caddy listens on, default `80` and `443` |
+| `OWNCMS_URL` | the address OwnCMS is reached at, default `https://<OWNCMS_DOMAIN>`; with `HTTPS_PORT` other than 443 set it to `https://<OWNCMS_DOMAIN>:<HTTPS_PORT>` |
 
 Every flag of `owncms serve` can also be set as `OWNCMS_<FLAG>` in the
 `environment` of the `owncms` service (see [[Reference|Reference]]). The
-file sets `OWNCMS_URL` to `https://<OWNCMS_DOMAIN>` (the links in
-`llms.txt` and Markdown) and `OWNCMS_TRUSTED_PROXIES` to Caddy's address.
+file sets `OWNCMS_URL` (unless `.env` does; it makes the addresses of
+images and files in entries, their `srcset`, and the links in `llms.txt`
+and Markdown) and `OWNCMS_TRUSTED_PROXIES` to Caddy's address.
 
 ## With Postgres
 
@@ -110,8 +112,20 @@ docker compose up -d
 browser warns about the certificate unless you trust Caddy's root
 certificate:
 `docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt .`.
-With ports 80 and 443 taken, set `HTTP_PORT` and `HTTPS_PORT` and open
-`https://cms.localhost:<HTTPS_PORT>/admin/`.
+
+With ports 80 and 443 taken, set `HTTP_PORT` and `HTTPS_PORT`, and
+`OWNCMS_URL` with the port, so that the addresses OwnCMS gives out (images
+and files, `llms.txt`, Markdown) work:
+
+```sh
+printf '%s\n' OWNCMS_DOMAIN=cms.localhost CADDY_TLS=internal \
+  HTTP_PORT=8080 HTTPS_PORT=8443 OWNCMS_URL=https://cms.localhost:8443 > .env
+docker compose up -d
+```
+
+Then open `https://cms.localhost:8443/admin/`. Caddy's redirect from
+`http://` always leads to port 443, so with another `HTTPS_PORT` open the
+`https://` address with its port directly.
 
 ## Data, updates, backups
 
@@ -130,6 +144,9 @@ With ports 80 and 443 taken, set `HTTP_PORT` and `HTTPS_PORT` and open
 
   (Compose puts the project name in front of volume names; the file sets
   the project name `owncms`, so the volume is `owncms_owncms-data`.)
+- Backups while OwnCMS runs, encrypted, to object storage, a server over
+  SFTP or a folder mounted into the container, and restoring them: see
+  [[Backups|Backups]] (section "With Docker").
 - Updating: Updates → **Update now** (the update container replaces
   OwnCMS and goes back if the new version does not start), or by hand
   `docker compose pull && docker compose up -d`. See [[Updates|Updates]].

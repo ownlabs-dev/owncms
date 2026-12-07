@@ -105,6 +105,16 @@ type EntryQuery struct {
 
 var errEntryNotFound = errorf(NotFound, "entry not found")
 
+// entryRefNotFound answers a reference without "/" that is no entry's id.
+// AI programs often give a bare slug, so it says how to name an entry.
+func entryRefNotFound(ref string) *Error {
+	const how = `name an entry by its id or as "<type>/<slug>" (such as "post/composting")`
+	if ref == "" || len(ref) > 200 {
+		return errorf(NotFound, "entry not found: %s", how)
+	}
+	return errorf(NotFound, "no entry has the id %q: %s", ref, how)
+}
+
 // needWriter: changing content, which admins and editors do, but not with
 // a read-only token.
 func needWriter(a Actor) error {
@@ -282,7 +292,7 @@ func (s *Service) entry(ctx context.Context, a Actor, siteRef, ref string) (stor
 	} else {
 		e, err = s.store.Entry(ctx, site.ID, ref)
 		if errors.Is(err, store.ErrNotFound) {
-			return store.Site{}, ContentType{}, store.Entry{}, errEntryNotFound
+			return store.Site{}, ContentType{}, store.Entry{}, entryRefNotFound(ref)
 		}
 		if err != nil {
 			return store.Site{}, ContentType{}, store.Entry{}, storeError(err)

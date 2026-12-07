@@ -9,8 +9,11 @@ A content management system built for AI programs first — in one Go
 program, on your own server.
 
 > **Early stage.** OwnCMS is being built in the open. Today it keeps sites,
-> content types and entries with their history, gives AI programs tools for
-> all of it and websites a read API; images and files, search and webhooks are in; Docker images, backups and updates come next
+> content types and entries with their history, images and files, gives AI
+> programs tools for all of it and websites a read API with search and
+> webhooks; it runs from a Docker image or as a single binary, with
+> backups and updates from the administration. Next: rendering sites
+> itself, mails and sign-in for AI programs without a token
 > ([roadmap](.okf/roadmap.md)).
 
 ## Why OwnCMS

@@ -6,9 +6,9 @@
 
 - [[Getting Started|Getting-Started]]
 - [[Sites|Sites]]
-- [[Content types|Content-Types]]
+- [[Fields and types|Content-Types]]
 - [[Entries|Entries]]
-- [[Media|Media]]
+- [[Images and files|Media]]
 - [[Reading content|Reading-Content]]
 - [[Search|Search]]
 - [[Webhooks|Webhooks]]

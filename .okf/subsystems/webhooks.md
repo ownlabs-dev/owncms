@@ -3,7 +3,7 @@ type: Subsystem
 title: Webhooks
 description: Addresses of a site called with a signed POST when entries are published, unpublished, archived, deleted or restored; events recorded in the change's transaction, sent by a background loop with retries.
 tags: [webhooks, outbox, hmac, ssrf]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T09:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T18:00:00Z }
 sources:
   - id: webhooks-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/control/webhooks.go
@@ -59,6 +59,9 @@ checks every address actually connected to with `publicAddr` (the check of
 fetching media), so DNS names that lead to private addresses are refused
 too. `-webhooks-allow-private` (`Config.WebhooksAllowPrivate`) lifts both
 and allows plain `http`, for trying webhooks out locally and for tests.
+`GET /api/session` tells a signed-in person whether it is on
+(`webhooks_allow_private`), so the form for an address says which
+addresses are called.
 
 **Secrets.** Never logged, never in the activity log (which names the
 webhook and the host only, since URLs of build hooks often hold a secret),

@@ -3,7 +3,7 @@ type: Subsystem
 title: Web interface
 description: The administration at /admin/, a React app embedded in the binary with the build tag webui.
 tags: [web, ui]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T18:00:00Z }
 sources:
   - id: web-agents
     resource: https://github.com/ownlabs-dev/owncms/blob/main/web/AGENTS.md
@@ -25,7 +25,11 @@ Content Security Policy allows only OwnCMS's own scripts and styles.[^handler-go
 
 React, Vite and ui-sdk, taken over from OwnMail's web interface: shared API
 client and data loading, modules listed in a registry and loaded on demand,
-sign-in and setup screens, access tokens and the activity log.
+sign-in and setup screens, access tokens and the activity log. The start page
+(`src/app/start/`) says how AI assistants connect, what OwnCMS does, with
+links to the areas and the wiki, and what comes later (the roadmap's "After
+version 1"); keep it in step with the roadmap. Sizes are written only with
+`formatSize` from `src/shared/format/`.
 
 The sidebar is a rail of tiles ("All sites", "Add site" for admins of
 all sites, one tile per site with its initials and a colour from its id)

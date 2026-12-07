@@ -3,7 +3,7 @@ type: Subsystem
 title: Backups
 description: Encrypted, incremental backups of a whole instance to S3, SFTP or a folder, on a schedule or on demand, and restoring an instance on the command line; adapted from OwnMail.
 tags: [backups, restore, depot, panzerschrank]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T09:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T18:00:00Z }
 sources:
   - id: backup-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/backup/backup.go
@@ -66,6 +66,11 @@ slot counts as taken only when its backup ended, so one cut off by a stop
 runs after the next start. After each backup the place's retention prunes.
 Progress lives in memory. Errors are sorted into codes and told in plain
 words; the technical text goes to the server log with secrets scrubbed.
+The daily times are on the server's clock (`TZ`); `next_run` carries the
+server's offset, and the web interface shows it as it is, marked "server
+time", not moved to the browser's time zone. Sizes for people are written
+by `control.SizeText` ("642 KB", "3.4 MB", steps of 1024), in the activity
+log and on the command line, the same as `formatSize` in the web interface.
 
 The recovery key is made with the first place and handed out (in the
 answer of adding a place, and by `GET /api/backups/recovery-key`, each time

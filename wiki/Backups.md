@@ -21,7 +21,7 @@ Not in a backup:
 - **Variants of images** (the sizes and formats made for websites): they are
   made again the first time they are asked for.
 - **Images and files kept on another storage** (S3 or SFTP, see
-  [[Media|Media]]). They stay where they are, and a restored OwnCMS reaches
+  [[Images and files|Media]]). They stay where they are, and a restored OwnCMS reaches
   them again with the keys in the database (the secret key is in the
   backup). Back them up at their provider (versioning of the bucket,
   snapshots of the storage box). The Backups page says how many there are.
@@ -163,6 +163,82 @@ What it does:
   Images and files on other storages are read from there again.
 - Everything from the place is treated as untrusted: files are written only
   below the data directory, never over anything, and links are refused.
+
+## With Docker
+
+With the compose file of [[Docker|Docker]], OwnCMS runs as user 10001 in
+its container. Object storage and SFTP need nothing more; a folder on the
+server (another disk, a mounted NAS) has to be mounted into the container.
+
+### A folder for backups
+
+The folder must exist and belong to user 10001, so OwnCMS can write to it:
+
+```sh
+sudo mkdir -p /srv/owncms-backups
+sudo chown 10001:10001 /srv/owncms-backups
+sudo chmod 700 /srv/owncms-backups
+```
+
+Mount it in a `docker-compose.override.yml` next to `docker-compose.yml`
+(Compose reads it by itself; if `.env` sets `COMPOSE_FILE`, add
+`:docker-compose.override.yml` there):
+
+```yaml
+services:
+  owncms:
+    volumes:
+      - /srv/owncms-backups:/backups
+```
+
+Run `docker compose up -d`, then add a place of the kind **Folder on this
+server** with the folder `/backups`.
+
+### Restoring with Docker
+
+A restore needs an empty data volume, the place's settings and the
+recovery key. On a new server, set up the compose file, `.env` (and the
+override with the folder, if the backups are in one) as before, but don't
+start OwnCMS yet. On the same server, stop OwnCMS and remove the old
+volume first (`docker compose down`, then
+`docker volume rm owncms_owncms-data`; only when you are sure the backups
+are there).
+
+1. Write the place's settings to `backup-target.json` (see
+   [Settings](#settings)), for the folder above:
+   `{"type": "local", "dir": "/backups"}`. The file must belong to the user
+   running OwnCMS and be readable only by it, so copy it into the data
+   volume as user 10001, where `restore` looks for it by default:
+
+   ```sh
+   docker compose run --rm -T --entrypoint sh owncms \
+     -c 'umask 077 && cat > /data/backup-target.json' < backup-target.json
+   ```
+
+2. See which backups are there. Listing needs the recovery key too; it is
+   asked for (not shown while typing):
+
+   ```sh
+   docker compose run --rm owncms restore -list
+   ```
+
+   Without a terminal, give it on standard input with `-T`
+   (`printf '%s\n' "$KEY" | docker compose run --rm -T owncms restore -list`)
+   or from the environment:
+   `docker compose run --rm -e OWNCMS_BACKUP_RECOVERY_KEY owncms restore -list`
+   with `OWNCMS_BACKUP_RECOVERY_KEY` exported in your shell.
+
+3. Restore, remove the settings file again, and start:
+
+   ```sh
+   docker compose run --rm owncms restore -snapshot latest
+   docker compose run --rm --entrypoint rm owncms /data/backup-target.json
+   docker compose up -d
+   ```
+
+With `docker-compose.postgres.yml`, `docker compose run` starts Postgres
+first, and the restore loads the data into it (`OWNCMS_DATABASE` is set in
+the container); its volume must be new or the database empty.
 
 ## With Postgres
 

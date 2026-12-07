@@ -1,4 +1,4 @@
-# Content types
+# Fields and types
 
 A content type is a kind of content of a site: a page, a blog post, a product, a team member. It has **fields**, and every entry of the type fills them. Administrators of a site define its content types; editors and AI programs write entries of them.
 
@@ -27,7 +27,7 @@ Every field has a key, a label people see, a kind, and these options:
 | `date` | a date (`2026-12-04`), with `with_time` a date and time | `with_time` |
 | `choice` | one of fixed values | `choices` (value and label), `multiple` |
 | `reference` | another entry | `types` (the content types it may point to), `multiple` |
-| `medium` | an image or file of the site (see [[Media|Media]]) | `multiple` |
+| `medium` | an image or file of the site (see [[Images and files|Media]]) | `multiple` |
 | `list` | a list of short texts, such as tags | `min_items`, `max_items`, `max_length` per item |
 | `blocks` | a list of blocks, such as a hero, a call to action, a gallery | `allowed_blocks`, `min_items`, `max_items` |
 

@@ -3,7 +3,7 @@ type: Subsystem
 title: Image and releases
 description: The container image ghcr.io/ownlabs-dev/owncms, the compose files with Caddy and Postgres, the systemd unit, and releases made by hand with the version computed from Conventional Commits.
 tags: [docker, releases, deployment, ci]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T09:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T18:00:00Z }
 sources:
   - id: dockerfile
     resource: https://github.com/ownlabs-dev/owncms/blob/main/Dockerfile
@@ -43,7 +43,9 @@ Copied from OwnMail and adapted ([OwnMail pattern](/decisions/ownmail-pattern.md
 * **Compose.** `docker-compose.yml` runs OwnCMS behind Caddy (HTTPS with
   Let's Encrypt, or Caddy's internal authority with `CADDY_TLS=internal`)
   on a network where Caddy has a fixed address, the only trusted proxy;
-  `OWNCMS_URL` comes from `OWNCMS_DOMAIN`. `docker-compose.postgres.yml`
+  `OWNCMS_URL` comes from `OWNCMS_DOMAIN` unless `.env` sets it (needed
+  with an `HTTPS_PORT` other than 443; Caddy's redirect from port 80
+  always leads to 443, which is documented rather than configured). `docker-compose.postgres.yml`
   adds Postgres and sets `OWNCMS_DATABASE`.[^compose]
 * **Image tags** (`image.yml`): `edge` from every push to `main`
   (version `edge-<commit>`), `X.Y.Z`, `X.Y`, `X`, `latest` from a release.

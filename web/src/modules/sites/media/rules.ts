@@ -1,3 +1,4 @@
+import { formatSize } from '../../../shared/format/index.ts'
 import type { Medium } from './types.ts'
 
 export function isImage(medium: Pick<Medium, 'type'>): boolean {
@@ -29,12 +30,8 @@ export function kindLabel(type: string): string {
   return KINDS[type] ?? (type.startsWith('image/') ? 'Image' : 'File')
 }
 
-// A size for people: "820 KB", "3.4 MB".
-export function sizeText(bytes: number): string {
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-  if (bytes >= 1024) return `${Math.floor(bytes / 1024)} KB`
-  return `${bytes} bytes`
-}
+// A size for people: "820 KB", "3.4 MB", written the same everywhere.
+export const sizeText = formatSize
 
 export function dimensions(medium: Pick<Medium, 'width' | 'height'>): string {
   return medium.width && medium.height ? `${medium.width} × ${medium.height}` : ''

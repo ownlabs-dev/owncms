@@ -87,7 +87,7 @@ describe('describeDetail', () => {
     ['backup.target_update', 'name Box; daily at 01:00, 13:00; keep the newest 3, 7 daily, 4 weekly, 6 monthly', 'Renamed to Box · Backs up every day at 01:00, 13:00 · Keeps the newest 3, 7 daily, 4 weekly, 6 monthly'],
     ['backup.target_update', 'only when asked', 'Backs up only when asked'],
     ['backup.target_remove', 'the backups on it were kept', 'The backups there were kept'],
-    ['backup.run', 'backup 20261207T030000Z-ab12 (scheduled): 12 files, 3.0 MiB; 1.2 MiB new, 900 KiB uploaded; 2 old backups removed', 'On schedule · 12 files, 3.0 MiB · 2 old backups removed'],
+    ['backup.run', 'backup 20261207T030000Z-ab12 (scheduled): 12 files, 3.0 MB; 1.2 MB new, 900 KB uploaded; 2 old backups removed', 'On schedule · 12 files, 3.0 MB · 2 old backups removed'],
     ['backup.run', 'backup failed (asked for): the place did not answer in time', 'Started by hand · Failed: the place did not answer in time'],
     ['backup.recovery_key_shown', 'shown; nobody confirmed yet that it is kept safe', ''],
     ['medium.upload', 'application/pdf, 3.4 MB', 'PDF document · 3.4 MB'],

@@ -7,7 +7,7 @@ import { guideHref } from '../../shared/routing/index.ts'
 import { copyText } from '../../shared/ui/index.ts'
 import { aiAddress } from './rules.ts'
 
-const SCRIPTS_GUIDE = guideHref('AI-programs')
+const SCRIPTS_GUIDE = guideHref('AI-programs', 'scripts-and-the-api')
 
 type SecretDialogProps = {
   name: string

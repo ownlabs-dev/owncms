@@ -18,4 +18,6 @@ export type SessionInfo = {
   setup_required: boolean
   user: User | null
   version: string
+  // Signed in: whether webhooks may call addresses in the local network (a setting for trying them out).
+  webhooks_allow_private?: boolean
 }

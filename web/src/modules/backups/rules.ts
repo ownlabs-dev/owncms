@@ -1,4 +1,4 @@
-import { formatDateTime, type DateFormatOptions } from '../../shared/format/index.ts'
+import { formatDate, formatDateTime, formatSize, type DateFormatOptions } from '../../shared/format/index.ts'
 import type { BackupRun, BackupStatus, NewPlace, Place, PlaceKind, PlaceSecrets, PlaceSettings, Retention, SecretName } from './types.ts'
 
 export const KIND_LABEL: Record<PlaceKind, string> = {
@@ -38,19 +38,22 @@ export function whereText(settings: PlaceSettings): string {
   }
 }
 
-// A size for people: "820 KB", "3.4 MB", "1.2 GB".
-export function sizeText(bytes: number): string {
-  if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(1)} GB`
-  if (bytes >= 1024 ** 2) return `${(bytes / 1024 ** 2).toFixed(1)} MB`
-  if (bytes >= 1024) return `${Math.floor(bytes / 1024)} KB`
-  return `${bytes} bytes`
-}
+// A size for people: "820 KB", "3.4 MB", "1.2 GB", written the same everywhere.
+export const sizeText = formatSize
 
-// When backups run, in words: "Every day at 03:00 and 15:30" or "Only when you start one".
-export function scheduleText(times: string[]): string {
+// When backups run, in words: "Every day at 03:00 and 15:30 (server time), next on Dec 8, 2026 at 03:00"
+// or "Only when you start one". The times are on the server's clock, so the next backup is too: its date
+// and time as the server gives them (with the server's offset), not moved to the browser's time zone.
+export function scheduleText(times: string[], nextRun: string | null = null, options?: DateFormatOptions): string {
   if (times.length === 0) return 'Only when you start one'
-  if (times.length === 1) return `Every day at ${times[0]}`
-  return `Every day at ${times.slice(0, -1).join(', ')} and ${times[times.length - 1]}`
+  const at = times.length === 1 ? times[0] : `${times.slice(0, -1).join(', ')} and ${times[times.length - 1]}`
+  const next = nextRun ? /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})/.exec(nextRun) : null
+  let text = `Every day at ${at} (server time)`
+  if (next) {
+    const day = new Date(Date.UTC(Number(next[1]), Number(next[2]) - 1, Number(next[3]), 12))
+    text += `, next on ${formatDate(day, { ...options, timeZone: 'UTC' })} at ${next[4]}`
+  }
+  return text
 }
 
 // Which backups are kept, in words.
