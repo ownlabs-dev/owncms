@@ -373,7 +373,11 @@ func (s *Service) CreateEntry(ctx context.Context, a Actor, siteRef, typeKey str
 	e = withSearch(site, t.Schema, e)
 	var created store.Entry
 	for i := 2; ; i++ {
-		created, err = s.store.CreateEntry(ctx, e, change(a, site, action, reason))
+		c := change(a, site, action, reason)
+		if n.Publish {
+			c.Event = s.entryEvent(site, t, EventPublish)
+		}
+		created, err = s.store.CreateEntry(ctx, e, c)
 		if err == nil || !auto || !errors.Is(err, store.ErrConflict) || i > 50 {
 			break
 		}
@@ -384,10 +388,17 @@ func (s *Service) CreateEntry(ctx context.Context, a Actor, siteRef, typeKey str
 	if err != nil {
 		return Entry{}, storeError(err)
 	}
+	if n.Publish {
+		s.wakeHooks()
+	}
 	v := s.entryView(site, t, created)
 	s.record(ctx, a, action, entryLabel(site, t, v), reason)
 	return v, nil
 }
+
+// entryEvents are the events for webhooks of the changes of an entry's
+// state (setEntry); unarchiving leaves a draft and tells nobody.
+var entryEvents = map[string]string{"entry.publish": EventPublish, "entry.unpublish": EventUnpublish, "entry.archive": EventArchive}
 
 // change is what a change of an entry leaves as its revision.
 func change(a Actor, site store.Site, action, reason string) store.Change {
@@ -516,9 +527,16 @@ func (s *Service) setEntry(ctx context.Context, a Actor, siteRef, ref string, ve
 		return Entry{}, err
 	}
 	e.UpdatedBy = a.label()
-	saved, err := s.store.UpdateEntry(ctx, withSearch(site, t.Schema, e), change(a, site, action, reason))
+	c := change(a, site, action, reason)
+	if ev, ok := entryEvents[action]; ok {
+		c.Event = s.entryEvent(site, t, ev)
+	}
+	saved, err := s.store.UpdateEntry(ctx, withSearch(site, t.Schema, e), c)
 	if err != nil {
 		return Entry{}, storeError(err)
+	}
+	if c.Event != nil {
+		s.wakeHooks()
 	}
 	v := s.entryView(site, t, saved)
 	s.record(ctx, a, action, entryLabel(site, t, v), reason)
@@ -593,9 +611,12 @@ func (s *Service) DeleteEntry(ctx context.Context, a Actor, siteRef, ref, reason
 	if reason, err = validReason(reason); err != nil {
 		return err
 	}
-	if err := s.store.DeleteEntry(ctx, e.ID, change(a, site, "entry.delete", reason)); err != nil {
+	c := change(a, site, "entry.delete", reason)
+	c.Event = s.entryEvent(site, t, EventDelete)
+	if err := s.store.DeleteEntry(ctx, e.ID, c); err != nil {
 		return storeError(err)
 	}
+	s.wakeHooks()
 	s.record(ctx, a, "entry.delete", entryLabel(site, t, s.entryView(site, t, e)), reason)
 	return nil
 }
@@ -612,9 +633,12 @@ func (s *Service) RestoreEntry(ctx context.Context, a Actor, siteRef, id string)
 	if e.DeletedAt == nil {
 		return Entry{}, errorf(Conflict, "the entry is not in the bin")
 	}
-	if err := s.store.RestoreEntry(ctx, withSearch(site, t.Schema, e), change(a, site, "entry.restore", "")); err != nil {
+	c := change(a, site, "entry.restore", "")
+	c.Event = s.entryEvent(site, t, EventRestore)
+	if err := s.store.RestoreEntry(ctx, withSearch(site, t.Schema, e), c); err != nil {
 		return Entry{}, storeError(err)
 	}
+	s.wakeHooks()
 	restored, err := s.store.Entry(ctx, site.ID, e.ID)
 	if err != nil {
 		return Entry{}, storeError(err)

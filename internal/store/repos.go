@@ -217,6 +217,50 @@ type searchDocRow struct {
 	Num       int64 `db:",unique"`
 }
 
+// webhookRow is an address of a site that is called when its content
+// changes. Events are the events it wants (entry.publish, …), Types the
+// keys of the content types it wants ([]: all). Secret is the sealed
+// signing secret (panzerschrank, purpose "owncms:webhook:<id>"). It goes
+// with its site.
+type webhookRow struct {
+	ID        string
+	Version   int64  `db:",version"`
+	SiteID    string `db:",ref=sites,cascade,index"`
+	Name      string
+	URL       string
+	Events    []string
+	Types     []string
+	Enabled   bool
+	Secret    string
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	CreatedBy string
+	UpdatedBy string
+}
+
+// webhookDeliveryRow is one event sent (or to be sent) to a webhook.
+// Payload is the JSON body; EventID is the same for every webhook the event
+// went to. NextAt is when the next attempt is due (nil: none, it was
+// delivered or given up); State "pending", "delivered" or "failed".
+// StatusCode, Response (shortened), DurationMS and Error describe the last
+// attempt. It goes with its webhook.
+type webhookDeliveryRow struct {
+	ID         string
+	WebhookID  string `db:",ref=webhooks,cascade"`
+	EventID    string
+	Event      string
+	Payload    string
+	State      string
+	Attempts   int
+	NextAt     *time.Time
+	LastAt     *time.Time
+	StatusCode int
+	Response   string
+	DurationMS int64
+	Error      string
+	CreatedAt  time.Time
+}
+
 // activityRow: Seq numbers the entries in the order they were written.
 // TargetKind and TargetID name the thing the entry is about by its id (see
 // the Target… kinds in activity.go); entries written before they existed,
@@ -246,6 +290,8 @@ type repos struct {
 	media     *ablage.Repository[mediumRow]
 	storages  *ablage.Repository[storageRow]
 	search    *ablage.Repository[searchDocRow]
+	webhooks  *ablage.Repository[webhookRow]
+	hookSends *ablage.Repository[webhookDeliveryRow]
 }
 
 func newRepos(st ablage.Store) (repos, error) {
@@ -281,6 +327,11 @@ func newRepos(st ablage.Store) (repos, error) {
 	add(err)
 	r.search, err = ablage.NewRepository[searchDocRow](st, "search_docs")
 	add(err)
+	r.webhooks, err = ablage.NewRepository[webhookRow](st, "webhooks")
+	add(err)
+	r.hookSends, err = ablage.NewRepository[webhookDeliveryRow](st, "webhook_deliveries",
+		ablage.WithIndex("webhook_id", "created_at"), ablage.WithIndex("next_at"))
+	add(err)
 	return r, errors.Join(errs...)
 }
 
@@ -299,6 +350,8 @@ func (r repos) with(tx ablage.Store) repos {
 		media:     r.media.With(tx),
 		storages:  r.storages.With(tx),
 		search:    r.search.With(tx),
+		webhooks:  r.webhooks.With(tx),
+		hookSends: r.hookSends.With(tx),
 	}
 }
 

@@ -24,12 +24,14 @@ type Revision struct {
 
 // Change says what a change of an entry was, for the revision it leaves:
 // the action ("create", "update", "publish", …), why and by whom, and how
-// many revisions of the entry to keep (0: all).
+// many revisions of the entry to keep (0: all). Event, when set, is told
+// to the site's webhooks in the same transaction.
 type Change struct {
 	Action string
 	Reason string
 	By     string
 	Keep   int
+	Event  *Event
 }
 
 var errRevisionNotFound = notFoundf("revision not found")
@@ -63,6 +65,9 @@ func (s *Store) addRevision(ctx context.Context, r repos, row entryRow, c Change
 		if _, err := r.revisions.DeleteWhere(ctx, ablage.And(ablage.Eq("entry_id", row.ID), ablage.Lte("number", rev.Number-int64(c.Keep)))); err != nil {
 			return err
 		}
+	}
+	if c.Event != nil {
+		return s.addEvent(ctx, r, row, c.Event)
 	}
 	return nil
 }
