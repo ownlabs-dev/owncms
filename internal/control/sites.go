@@ -144,7 +144,7 @@ func (s *Service) CreateSite(ctx context.Context, a Actor, n NewSite) (Site, err
 	if err != nil {
 		return Site{}, storeError(err)
 	}
-	s.record(ctx, a, "site.create", v.Name, fmt.Sprintf("key %s, languages %s", v.Key, strings.Join(v.Languages, ", ")))
+	s.recordAbout(ctx, a, "site.create", store.TargetSite, v.ID, v.Name, fmt.Sprintf("key %s, languages %s", v.Key, strings.Join(v.Languages, ", ")))
 	return siteView(v), nil
 }
 
@@ -221,7 +221,7 @@ func (s *Service) UpdateSite(ctx context.Context, a Actor, ref string, c SiteCha
 		return Site{}, storeError(err)
 	}
 	if len(changed) > 0 {
-		s.record(ctx, a, "site.update", v.Name, strings.Join(changed, "; "))
+		s.recordAbout(ctx, a, "site.update", store.TargetSite, v.ID, v.Name, strings.Join(changed, "; "))
 	}
 	return siteView(v), nil
 }

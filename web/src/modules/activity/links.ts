@@ -1,25 +1,21 @@
 import { hrefFor } from '../../shared/routing/index.ts'
 import type { Activity } from './types.ts'
 
-// Where the thing an entry names lives now, read from the action and its target alone. Entries
-// that removed the thing link nowhere.
-export function activityLink({ action, target }: Pick<Activity, 'action' | 'target'>): string | null {
-  if (!target || /\.delete$/.test(action)) return null
-  switch (action) {
-    case 'token.create':
+// Where the thing an entry names lives now. The server says what it is (targetKind) only while it
+// still exists and you may see it; entries about something deleted, removed or never shown link
+// nowhere.
+export function activityLink({ target, targetKind }: Pick<Activity, 'target' | 'targetKind'>): string | null {
+  if (!target) return null
+  switch (targetKind) {
+    case 'token':
       return hrefFor('tokens')
-    case 'storage.create':
-    case 'storage.update':
-    case 'storage.use':
+    case 'storage':
       return hrefFor('storage')
     // The person by their address: the list of people shows them while they can sign in.
-    case 'user.create':
-    case 'user.access':
-    case 'user.password-set':
+    case 'user':
       return hrefFor('people')
     // The entry names the site by its name, which may have changed since: the list shows where it is now.
-    case 'site.create':
-    case 'site.update':
+    case 'site':
       return hrefFor('sites')
     default:
       return null

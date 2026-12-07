@@ -9,6 +9,7 @@ import (
 	"context"
 	"log/slog"
 	"net/netip"
+	"slices"
 	"time"
 
 	"github.com/ownlabs-dev/depot"
@@ -103,7 +104,14 @@ func (s *Service) Run(ctx context.Context) {
 
 // record writes an entry of the activity log; failures are logged only.
 func (s *Service) record(ctx context.Context, a Actor, action, target, detail string) {
-	err := s.store.AddActivity(context.WithoutCancel(ctx), store.Activity{Actor: a.label(), Action: action, Target: target, Detail: detail})
+	s.recordAbout(ctx, a, action, "", "", target, detail)
+}
+
+// recordAbout writes an entry about a thing with a page of its own (kind is
+// one of store.Target…, id its id), so the log can point to it while it
+// exists.
+func (s *Service) recordAbout(ctx context.Context, a Actor, action, kind, id, target, detail string) {
+	err := s.store.AddActivity(context.WithoutCancel(ctx), store.Activity{Actor: a.label(), Action: action, Target: target, Detail: detail, TargetKind: kind, TargetID: id})
 	if err != nil {
 		slog.Error("could not write the activity log", "action", action, "err", err)
 	}
@@ -116,6 +124,11 @@ type Activity struct {
 	Action string    `json:"action"`
 	Target string    `json:"target"`
 	Detail string    `json:"detail"`
+	// TargetKind says what Target is ("token", "user", "site" or
+	// "storage") while it still exists and the reader may see it; empty
+	// when it is gone, when it has no page, and for entries written before
+	// OwnCMS kept track of it.
+	TargetKind string `json:"targetKind,omitempty"`
 }
 
 // Activities returns the newest entries of the activity log first.
@@ -131,9 +144,59 @@ func (s *Service) Activities(ctx context.Context, a Actor, limit int) ([]Activit
 	if err != nil {
 		return nil, storeError(err)
 	}
+	exists, err := s.existingTargets(ctx, a, list)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]Activity, len(list))
 	for i, e := range list {
 		out[i] = Activity{At: e.At, Actor: e.Actor, Action: e.Action, Target: e.Target, Detail: e.Detail}
+		if e.TargetKind != "" && exists[e.TargetKind][e.TargetID] {
+			out[i].TargetKind = e.TargetKind
+		}
 	}
 	return out, nil
+}
+
+// existingTargets says, per kind and id, which of the things the entries
+// name still exist for the reader: one query per kind, however many entries.
+// Access tokens count only when they are the reader's own, since nobody sees
+// another person's tokens; the data directory always exists.
+func (s *Service) existingTargets(ctx context.Context, a Actor, list []store.Activity) (map[string]map[string]bool, error) {
+	ids := map[string][]string{}
+	for _, e := range list {
+		if e.TargetKind != "" && e.TargetID != "" {
+			ids[e.TargetKind] = append(ids[e.TargetKind], e.TargetID)
+		}
+	}
+	exists := map[string]map[string]bool{}
+	for kind, some := range ids {
+		var found map[string]bool
+		var err error
+		if kind == store.TargetToken {
+			found, err = s.ownTokens(ctx, a)
+		} else {
+			found, err = s.store.ExistingTargets(ctx, kind, slices.Compact(slices.Sorted(slices.Values(some))))
+		}
+		if err != nil {
+			return nil, storeError(err)
+		}
+		exists[kind] = found
+	}
+	if exists[store.TargetStorage] != nil {
+		exists[store.TargetStorage][LocalStorageID] = true
+	}
+	return exists, nil
+}
+
+func (s *Service) ownTokens(ctx context.Context, a Actor) (map[string]bool, error) {
+	found := map[string]bool{}
+	if a.UserID == "" {
+		return found, nil
+	}
+	list, err := s.store.Tokens(ctx, a.UserID)
+	for _, t := range list {
+		found[t.ID] = true
+	}
+	return found, err
 }

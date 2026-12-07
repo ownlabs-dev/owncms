@@ -233,7 +233,7 @@ func (s *Service) CreateStorage(ctx context.Context, a Actor, n NewStorage) (Sto
 	if err != nil {
 		return Storage{}, storeError(err)
 	}
-	s.record(ctx, a, "storage.create", name, set.describe())
+	s.recordAbout(ctx, a, "storage.create", store.TargetStorage, st.ID, name, set.describe())
 	if n.Use {
 		if err := s.UseStorage(ctx, a, id); err != nil {
 			return Storage{}, err
@@ -328,7 +328,7 @@ func (s *Service) UpdateStorage(ctx context.Context, a Actor, id string, c Stora
 		return Storage{}, storeError(err)
 	}
 	s.stores.drop(id)
-	s.record(ctx, a, "storage.update", saved.Name, set.describe())
+	s.recordAbout(ctx, a, "storage.update", store.TargetStorage, saved.ID, saved.Name, set.describe())
 	return s.storageView(ctx, saved)
 }
 
@@ -353,7 +353,7 @@ func (s *Service) UseStorage(ctx context.Context, a Actor, id string) error {
 	if err := s.store.SetCurrentStorage(ctx, target); err != nil {
 		return storeError(err)
 	}
-	s.record(ctx, a, "storage.use", name, "")
+	s.recordAbout(ctx, a, "storage.use", store.TargetStorage, id, name, "")
 	return nil
 }
 

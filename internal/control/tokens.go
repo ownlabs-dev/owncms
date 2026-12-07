@@ -126,7 +126,7 @@ func (s *Service) CreateToken(ctx context.Context, a Actor, name, access string,
 	if expiresInDays > 0 {
 		lifetime = fmt.Sprintf("expires after %d days", expiresInDays)
 	}
-	s.record(ctx, a, "token.create", name, fmt.Sprintf("%s access, %s", access, lifetime))
+	s.recordAbout(ctx, a, "token.create", store.TargetToken, t.ID, name, fmt.Sprintf("%s access, %s", access, lifetime))
 	return NewToken{Token: s.tokenView(t), Secret: secret}, nil
 }
 
