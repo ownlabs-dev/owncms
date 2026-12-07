@@ -63,11 +63,29 @@ func Each(t *testing.T, fn func(t *testing.T, st *store.Store)) {
 
 // openPostgres creates a database of its own for t and drops it after.
 func openPostgres(t *testing.T, dsn string) *store.Store {
+	st, err := store.OpenPostgres(newPostgresDatabase(t, dsn))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	return st
+}
+
+// PostgresDatabase returns the address of a new, empty Postgres database
+// for t, dropped after it; the test is skipped without Postgres.
+func PostgresDatabase(t *testing.T) string {
+	dsn := os.Getenv(PostgresEnv)
+	if dsn == "" {
+		t.Skip("no Postgres (" + PostgresEnv + ")")
+	}
+	return newPostgresDatabase(t, dsn)
+}
+
+func newPostgresDatabase(t *testing.T, dsn string) string {
 	admin, err := sql.Open("pgx", dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { admin.Close() })
 	b := make([]byte, 6)
 	rand.Read(b)
 	name := "owncms_test_" + hex.EncodeToString(b)
@@ -80,15 +98,12 @@ func openPostgres(t *testing.T, dsn string) *store.Store {
 		t.Fatal(err)
 	}
 	u.Path = "/" + name
-	st, err := store.OpenPostgres(u.String())
-	if err != nil {
-		t.Fatal(err)
-	}
+	// Registered first, so it runs after the stores on it are closed.
 	t.Cleanup(func() {
-		st.Close()
+		defer admin.Close()
 		if _, err := admin.ExecContext(ctx, "DROP DATABASE "+name+" WITH (FORCE)"); err != nil {
 			t.Logf("drop %s: %v", name, err)
 		}
 	})
-	return st
+	return u.String()
 }

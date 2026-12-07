@@ -89,6 +89,35 @@ function describeWebhook(action: string, detail: string): string {
     .join(' · ')
 }
 
+// What the server writes about a backup run: "backup <id> (scheduled|asked for): 12 files, 3.0 MiB; 1.2 MiB
+// new, 900 KiB uploaded; …" or "backup failed (…): <reason>".
+function describeBackupRun(detail: string): string {
+  const failed = /^backup failed \((scheduled|asked for)\): (.*)$/.exec(detail)
+  if (failed) return `${failed[1] === 'scheduled' ? 'On schedule' : 'Started by hand'} · Failed: ${failed[2]}`
+  const done = /^backup \S+ \((scheduled|asked for)\): (.*)$/.exec(detail)
+  if (!done) return capitalize(detail)
+  const [size, ...rest] = done[2].split('; ')
+  const parts = [done[1] === 'scheduled' ? 'On schedule' : 'Started by hand', size]
+  for (const part of rest) {
+    if (part.endsWith(' uploaded')) continue
+    parts.push(part)
+  }
+  return parts.join(' · ')
+}
+
+// Where a place for backups is, as the server writes it.
+function describeBackupPlace(detail: string): string {
+  return detail
+    .split('; ')
+    .map((part) => {
+      if (part.startsWith('the folder ')) return `Folder ${part.slice('the folder '.length)} on this server`
+      if (part.startsWith('the recovery key was shown')) return 'The recovery key was shown and waits to be confirmed as kept safe'
+      return describeStorage(part)
+    })
+    .join(' · ')
+    .replace(', with the backups already there', ', with the backups already there')
+}
+
 export function describeDetail({ action, detail }: Pick<Activity, 'action' | 'detail'>): string {
   if (!detail) return ''
   switch (action) {
@@ -142,6 +171,27 @@ export function describeDetail({ action, detail }: Pick<Activity, 'action' | 'de
     case 'webhook.delete':
     case 'webhook.redeliver':
       return describeWebhook(action, detail)
+    case 'backup.target_add':
+      return describeBackupPlace(detail)
+    case 'backup.target_update':
+      return detail
+        .split('; ')
+        .map((change) => {
+          if (change.startsWith('name ')) return `Renamed to ${change.slice(5)}`
+          if (change.startsWith('settings: ')) return `New connection: ${describeBackupPlace(change.slice('settings: '.length))}`
+          if (change === 'only when asked') return 'Backs up only when asked'
+          if (change.startsWith('daily at ')) return `Backs up every day at ${change.slice('daily at '.length)}`
+          if (change.startsWith('keep ')) return capitalize(change.replace(/^keep /, 'keeps '))
+          return capitalize(change)
+        })
+        .join(' · ')
+    case 'backup.target_remove':
+      return 'The backups there were kept'
+    case 'backup.run':
+      return describeBackupRun(detail)
+    case 'backup.recovery_key_shown':
+    case 'backup.recovery_key_confirmed':
+      return ''
     case 'medium.upload': {
       // "<type>, <size>", such as "image/png, 820 KB".
       const [type, size] = detail.split(', ')
@@ -244,6 +294,20 @@ export function describeActivity({ actor, action, target }: Entry): string {
       return about(target, (t) => `${who} sent a test event to the webhook ${t}`, `${who} sent a test event to a webhook`)
     case 'webhook.redeliver':
       return about(target, (t) => `${who} sent an event to the webhook ${t} again`, `${who} sent an event to a webhook again`)
+    case 'backup.target_add':
+      return about(target, (t) => `${who} added the place ${t} for backups`, `${who} added a place for backups`)
+    case 'backup.target_update':
+      return about(target, (t) => `${who} changed the place ${t} for backups`, `${who} changed a place for backups`)
+    case 'backup.target_remove':
+      return about(target, (t) => `${who} removed the place ${t} for backups`, `${who} removed a place for backups`)
+    case 'backup.run_request':
+      return about(target, (t) => `${who} started a backup to ${t}`, `${who} started a backup`)
+    case 'backup.run':
+      return about(target, (t) => `${who} backed up to ${t}`, `${who} made a backup`)
+    case 'backup.recovery_key_shown':
+      return `${who} looked at the recovery key of the backups`
+    case 'backup.recovery_key_confirmed':
+      return `${who} confirmed that the recovery key of the backups is kept safe`
     case 'type.create':
       return about(target, (t) => `${who} added the content type ${t}`, `${who} added a content type`)
     case 'type.update':

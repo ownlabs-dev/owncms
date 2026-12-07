@@ -48,7 +48,7 @@ one and choose it in the entries.
 ## Where media are kept
 
 The content of media is kept in the data directory under `media/` unless
-another place is chosen; back it up together with the database. Uploads
+another place is chosen; [[Backups|Backups]] hold it with the database. Uploads
 wait in `tmp/` while they are checked. Deleting a site deletes its media,
 wherever they are.
 
@@ -65,8 +65,9 @@ A place is only added or changed when OwnCMS could write, read and delete a
 test file there; otherwise the reason is shown. Keys and passwords are
 sealed with the data directory's `secret.key` and never shown again; to
 change one, enter the new one, empty fields keep what is saved. Back up
-`secret.key`: without it the keys cannot be read and OwnCMS cannot reach
-the place.
+`secret.key` (backups hold it): without it the keys cannot be read and
+OwnCMS cannot reach the place. Media on these places are not in OwnCMS's
+backups; keep them safe at their provider (see [[Backups|Backups]]).
 
 One place is the one **new** images and files go to. Each medium stays
 where it was uploaded, so choosing another place moves nothing; media in

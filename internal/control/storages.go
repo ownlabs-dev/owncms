@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"slices"
 	"sync"
 	"time"
 
@@ -114,13 +113,7 @@ func (s *Service) storageView(ctx context.Context, st store.Storage) (Storage, e
 	v := Storage{ID: st.ID, Name: st.Name, Settings: set, Secrets: []string{}, Current: st.Current, Media: n, Version: st.Version,
 		CreatedAt: &st.CreatedAt, CreatedBy: st.CreatedBy, UpdatedAt: &st.UpdatedAt}
 	if sec, err := s.storageSecrets(st); err == nil {
-		for name, val := range map[string]string{"secret_access_key": sec.SecretAccessKey, "password": sec.Password,
-			"private_key": sec.PrivateKey, "private_key_passphrase": sec.PrivateKeyPassphrase} {
-			if val != "" {
-				v.Secrets = append(v.Secrets, name)
-			}
-		}
-		slices.Sort(v.Secrets)
+		v.Secrets = sec.Names()
 	}
 	return v, nil
 }
@@ -216,8 +209,8 @@ func (s *Service) CreateStorage(ctx context.Context, a Actor, n NewStorage) (Sto
 	if err != nil {
 		return Storage{}, err
 	}
-	set := n.Settings.clean()
-	if err := set.validate(n.Secrets); err != nil {
+	set := n.Settings.Clean()
+	if err := validateStorage(set, n.Secrets); err != nil {
 		return Storage{}, err
 	}
 	if err := s.checkStorage(ctx, set, n.Secrets); err != nil {
@@ -233,7 +226,7 @@ func (s *Service) CreateStorage(ctx context.Context, a Actor, n NewStorage) (Sto
 	if err != nil {
 		return Storage{}, storeError(err)
 	}
-	s.recordAbout(ctx, a, "storage.create", store.TargetStorage, st.ID, name, set.describe())
+	s.recordAbout(ctx, a, "storage.create", store.TargetStorage, st.ID, name, set.Describe())
 	if n.Use {
 		if err := s.UseStorage(ctx, a, id); err != nil {
 			return Storage{}, err
@@ -243,29 +236,6 @@ func (s *Service) CreateStorage(ctx context.Context, a Actor, n NewStorage) (Sto
 		}
 	}
 	return s.storageView(ctx, st)
-}
-
-// describe names a storage's place without secrets, for the activity log.
-func (c StorageSettings) describe() string {
-	switch c.Kind {
-	case StorageS3:
-		where := c.Bucket
-		if c.Prefix != "" {
-			where += "/" + c.Prefix
-		}
-		endpoint := c.Endpoint
-		if endpoint == "" {
-			endpoint = "Amazon S3 " + c.Region
-		}
-		return fmt.Sprintf("S3 bucket %s at %s", where, endpoint)
-	case StorageSFTP:
-		root := c.Root
-		if root == "" {
-			root = "the home folder"
-		}
-		return fmt.Sprintf("SFTP %s@%s in %s", c.User, c.Addr, root)
-	}
-	return "the data directory"
 }
 
 // UpdateStorage changes a storage after checking that it still works.
@@ -304,13 +274,13 @@ func (s *Service) UpdateStorage(ctx context.Context, a Actor, id string, c Stora
 	}
 	set := view.Settings
 	if c.Settings != nil {
-		set = c.Settings.clean()
+		set = c.Settings.Clean()
 		if set.Kind != view.Settings.Kind {
 			return Storage{}, errorf(Invalid, "the kind of a storage cannot change; add another storage instead")
 		}
 	}
-	sec := c.Secrets.merge(old)
-	if err := set.validate(sec); err != nil {
+	sec := c.Secrets.Merge(old)
+	if err := validateStorage(set, sec); err != nil {
 		return Storage{}, err
 	}
 	if c.Settings != nil || c.Secrets != (StorageSecrets{}) {
@@ -328,7 +298,7 @@ func (s *Service) UpdateStorage(ctx context.Context, a Actor, id string, c Stora
 		return Storage{}, storeError(err)
 	}
 	s.stores.drop(id)
-	s.recordAbout(ctx, a, "storage.update", store.TargetStorage, saved.ID, saved.Name, set.describe())
+	s.recordAbout(ctx, a, "storage.update", store.TargetStorage, saved.ID, saved.Name, set.Describe())
 	return s.storageView(ctx, saved)
 }
 

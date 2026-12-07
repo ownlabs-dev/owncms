@@ -5,6 +5,8 @@
 //	owncms serve                         run it
 //	owncms version                       print the version
 //	owncms admin reset-password <email>  set a new password for a person
+//	owncms backup <command>              back up to a place (init, run, list, prune, check, forget)
+//	owncms restore                       restore a whole instance from a backup
 package main
 
 import (
@@ -22,6 +24,9 @@ const usage = `usage:
   owncms version                              print the version
   owncms admin reset-password [-data DIR] [-database URL] <email>
                                               set a new password for a person (printed once)
+  owncms backup init|run|list|prune|check|forget [flags]
+                                              back up to a place set up in a file
+  owncms restore -list|-snapshot ID [flags]   restore a whole instance from a backup
 
 Run "owncms <command> -h" for the flags of a command. Every flag can also
 be set in the environment as OWNCMS_<NAME> (for example OWNCMS_DATA=/data,
@@ -49,6 +54,10 @@ func run(args []string, stdout, stderr io.Writer) error {
 		return nil
 	case "admin":
 		return runAdmin(args[1:], stdout, stderr)
+	case "backup":
+		return runBackup(args[1:], stdout, stderr)
+	case "restore":
+		return runRestore(args[1:], os.Stdin, stdout, stderr)
 	case "help", "-h", "-help", "--help":
 		fmt.Fprint(stdout, usage)
 		return nil

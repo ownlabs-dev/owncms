@@ -28,13 +28,17 @@ import (
 
 // Store is OwnCMS's database.
 type Store struct {
-	// db is the database behind st; nil for a store from New.
-	db *sql.DB
+	// db is the database behind st; nil for a store from New. pgDSN is
+	// the address of a Postgres database (for Dump).
+	db    *sql.DB
+	pgDSN string
 	// dialect is "sqlite" or "postgres", "" for a store from New: search
 	// is the one place with SQL of OwnCMS's own (search.go).
 	dialect string
-	st      ablage.Store
-	r       repos
+	// file is the SQLite database's file ("" for others).
+	file string
+	st   ablage.Store // a *catalogStore
+	r    repos
 	// Now is the clock for created_at and similar fields.
 	Now func() time.Time
 }
@@ -75,7 +79,12 @@ func OpenSQLite(file string) (*Store, error) {
 	// holds one lock per transaction and fails the same way, so tests catch
 	// a violation.
 	db.SetMaxOpenConns(1)
-	return open(db, sqlstore.SQLite, file)
+	s, err := open(db, sqlstore.SQLite, file)
+	if err != nil {
+		return nil, err
+	}
+	s.file = file
+	return s, nil
 }
 
 // OpenPostgres connects to the Postgres database at dsn
@@ -94,7 +103,12 @@ func OpenPostgres(dsn string) (*Store, error) {
 		return nil, fmt.Errorf("connect to Postgres: %w", err)
 	}
 	db.SetMaxOpenConns(10)
-	return open(db, sqlstore.Postgres, "Postgres")
+	s, err := open(db, sqlstore.Postgres, "Postgres")
+	if err != nil {
+		return nil, err
+	}
+	s.pgDSN = dsn
+	return s, nil
 }
 
 func open(db *sql.DB, d sqlstore.Dialect, name string) (*Store, error) {
@@ -103,8 +117,9 @@ func open(db *sql.DB, d sqlstore.Dialect, name string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	s := &Store{db: db, dialect: d.String(), st: ss, Now: time.Now}
-	if s.r, err = newRepos(ss); err != nil {
+	cs := &catalogStore{Store: ss}
+	s := &Store{db: db, dialect: d.String(), st: cs, Now: time.Now}
+	if s.r, err = newRepos(cs); err != nil {
 		db.Close()
 		return nil, err
 	}
@@ -122,9 +137,10 @@ func open(db *sql.DB, d sqlstore.Dialect, name string) (*Store, error) {
 // New returns a store on st, e.g. memstore.New() in tests. It declares the
 // tables and migrates st.
 func New(st ablage.Store) (*Store, error) {
-	s := &Store{st: st, Now: time.Now}
+	cs := &catalogStore{Store: st}
+	s := &Store{st: cs, Now: time.Now}
 	var err error
-	if s.r, err = newRepos(st); err != nil {
+	if s.r, err = newRepos(cs); err != nil {
 		return nil, err
 	}
 	if err := s.st.Migrate(context.Background()); err != nil {

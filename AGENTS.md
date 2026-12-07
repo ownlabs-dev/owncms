@@ -28,11 +28,13 @@ comes next: [`.okf/roadmap.md`](.okf/roadmap.md).
 ## Layout
 
 ```
-cmd/owncms/            entry point: serve, version, admin reset-password; flags with OWNCMS_* env; routing
+cmd/owncms/            entry point: serve, version, admin reset-password, backup, restore; flags with OWNCMS_* env; routing
 internal/control/      the single place where operations and permission checks live (Actor)
 internal/api/          the administration HTTP API below /api/ (cookie + CSRF header, or an access token)
 internal/mcp/          the endpoint for AI programs at /api/mcp (access tokens only), tools on top of internal/control
 internal/content/      the read API for websites at /content/<site>/ (JSON, Markdown, llms.txt; read and preview keys)
+internal/backup/       backups: the parts of an instance and restoring it; repo/ is OwnMail's backup format, copied unchanged
+internal/target/       places outside OwnCMS (S3, SFTP, a folder) for storages of media and for backups
 internal/imaging/      resizing and converting images (WebP, AVIF without cgo; builds use the tag nodynamic)
 internal/store/        data in ablage repositories (repos.go), SQLite or Postgres; storetest/ runs tests on every database
 internal/webui/        serves the embedded web interface (build tag webui; dist/ is built from web/)

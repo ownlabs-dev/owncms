@@ -104,7 +104,7 @@ func runServe(args []string) error {
 	defer stop()
 
 	svc, err := control.New(ctx, control.Config{Store: st, Secrets: box, Version: version,
-		Media: media, TempDir: tmp, MaxUpload: int64(f.maxUploadMB) << 20, WebhooksAllowPrivate: f.webhooksAllowPrivate})
+		Media: media, TempDir: tmp, MaxUpload: int64(f.maxUploadMB) << 20, WebhooksAllowPrivate: f.webhooksAllowPrivate, DataDir: data})
 	if err != nil {
 		return err
 	}

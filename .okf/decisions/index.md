@@ -11,3 +11,4 @@
 * [Two roles: admin and editor](roles.md) - Admins manage sites, content types, people and settings; editors write and publish entries and media; both can be limited to some sites.
 * [Sign-in with sesam](sesam-sign-in.md) - People sign in through sesam (users, sessions, attempt counters in auth_* tables); OwnCMS keeps its own cookie, request checks, attempt limits and permission checks.
 * [Images without cgo](images-without-cgo.md) - Variants of images are encoded with gen2brain/webp (libwebp translated to Go) and gen2brain/avif (libavif in WebAssembly), not with cgo, so OwnCMS stays one static binary.
+* [Backups as in OwnMail, with a dump of their own](backups-dump.md) - OwnCMS copies OwnMail's backup format unchanged, shares the settings of places with its storages, backs Postgres up as a dump through ablage instead of pg_dump, and leaves media on external storages out.

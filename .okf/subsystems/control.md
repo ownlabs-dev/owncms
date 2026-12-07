@@ -24,9 +24,10 @@ sign-in itself) and returns a `control.Error` with a kind (`NotFound`,
 `Invalid`, `Conflict`, `Forbidden`, `Unauthenticated`, `Throttled`,
 `TooLarge`, `Internal`) and a message meant for people and AI programs.[^control-go]
 
-`Run` does the background work: removing ended sessions and old
-attempt counters every hour, emptying the bin of entries, and sending
-webhooks (see [Webhooks](/subsystems/webhooks.md)).
+`Run` does the background work: removing ended sessions and old attempt
+counters every hour, emptying the bin, sending webhooks (see
+[Webhooks](/subsystems/webhooks.md)) and running due backups when
+`Config.DataDir` is set ([Backups](/subsystems/backups.md)).
 
 # Sign-in
 

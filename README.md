@@ -28,7 +28,9 @@ program, on your own server.
   content as JSON or Markdown, with an `llms.txt` per site; drafts through
   a preview key ([how](https://github.com/ownlabs-dev/owncms/wiki/Reading-Content)).
 - **One program.** One binary with its web interface built in, on SQLite in
-  a data directory or on Postgres.
+  a data directory or on Postgres, with encrypted, incremental
+  [backups](https://github.com/ownlabs-dev/owncms/wiki/Backups) to object
+  storage, SFTP or a folder.
 
 ## Quick start (from source)
 
