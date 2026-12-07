@@ -443,3 +443,91 @@ func TestWebhookPermissions(t *testing.T) {
 		wantKind(t, err, Unavailable)
 	})
 }
+
+func TestWebhookHeaders(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, st *store.Store) {
+		ctx := context.Background()
+		svc, admin := setUp(t, st)
+		blogSetup(t, svc, admin)
+		hookSetup(t, svc, st)
+		rec := newReceiver(t)
+		ev := []string{EventPublish}
+		token := "Bearer 3|coolify-token-value"
+
+		hook, err := svc.CreateWebhook(ctx, admin, "blog", NewWebhook{Name: "Deploy", URL: rec.srv.URL, Events: ev,
+			Headers: []WebhookHeader{{Name: " authorization ", Value: token}, {Name: "x-api-key", Value: "k1"}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Join(hook.Headers, ",") != "Authorization,X-Api-Key" {
+			t.Fatalf("headers %v", hook.Headers)
+		}
+		// Values are sealed and never shown or logged.
+		rows, _ := st.Webhooks(ctx, mustSite(t, svc, admin, "blog"))
+		if rows[0].Headers == "" || strings.Contains(rows[0].Headers, "coolify-token-value") {
+			t.Fatalf("headers stored as %q", rows[0].Headers)
+		}
+		list, _ := svc.Webhooks(ctx, admin, "blog")
+		b, _ := json.Marshal(list)
+		if strings.Contains(string(b), "coolify-token-value") || !strings.Contains(string(b), `"headers":["Authorization","X-Api-Key"]`) {
+			t.Fatalf("listed %s", b)
+		}
+
+		// They are sent with every delivery; OwnCMS's own headers stay.
+		d, err := svc.TestWebhook(ctx, admin, "blog", hook.ID)
+		if err != nil || d.State != store.DeliveryDelivered {
+			t.Fatalf("test %+v %v", d, err)
+		}
+		got := rec.take()
+		if len(got) != 1 || got[0].header.Get("Authorization") != token || got[0].header.Get("X-Api-Key") != "k1" ||
+			got[0].header.Get("Content-Type") != "application/json" {
+			t.Fatalf("sent %v", got)
+		}
+		verify(t, hook.Secret, got[0])
+
+		// A change with an empty value keeps it; left-out headers go.
+		hook2, err := svc.UpdateWebhook(ctx, admin, "blog", hook.ID, WebhookChange{Headers: &[]WebhookHeader{{Name: "Authorization"}}})
+		if err != nil || strings.Join(hook2.Headers, ",") != "Authorization" {
+			t.Fatalf("changed %+v %v", hook2, err)
+		}
+		svc.TestWebhook(ctx, admin, "blog", hook.ID)
+		got = rec.take()
+		if len(got) != 1 || got[0].header.Get("Authorization") != token || got[0].header.Get("X-Api-Key") != "" {
+			t.Fatalf("sent after change %v", got)
+		}
+		// Rotating the secret keeps them.
+		if _, err := svc.RotateWebhookSecret(ctx, admin, "blog", hook.ID); err != nil {
+			t.Fatal(err)
+		}
+		hook2, err = svc.UpdateWebhook(ctx, admin, "blog", hook.ID, WebhookChange{Headers: &[]WebhookHeader{}})
+		if err != nil || len(hook2.Headers) != 0 {
+			t.Fatalf("removed %+v %v", hook2, err)
+		}
+
+		// Checked: names, values, OwnCMS's own headers, how many.
+		for _, h := range [][]WebhookHeader{
+			{{Name: "Bad Name", Value: "x"}},
+			{{Name: "X-Key"}},
+			{{Name: "X-Key", Value: "a\r\nInjected: yes"}},
+			{{Name: "Content-Type", Value: "text/plain"}},
+			{{Name: "Host", Value: "example.com"}},
+			{{Name: "X-Owncms-Signature", Value: "forged"}},
+			{{Name: "X-Key", Value: "a"}, {Name: "x-key", Value: "b"}},
+			{{Name: "X-Key", Value: strings.Repeat("a", maxHeaderValue+1)}},
+			make([]WebhookHeader, maxWebhookHeaders+1),
+		} {
+			_, err := svc.CreateWebhook(ctx, admin, "blog", NewWebhook{Name: "X", URL: rec.srv.URL, Events: ev, Headers: h})
+			wantKind(t, err, Invalid)
+			if err != nil && (strings.Contains(err.Error(), "Injected") || strings.Contains(err.Error(), "forged")) {
+				t.Fatalf("the error shows the value: %v", err)
+			}
+		}
+
+		// The activity names headers, never their values.
+		acts, _ := svc.Activities(ctx, admin, 20)
+		b, _ = json.Marshal(acts)
+		if strings.Contains(string(b), "coolify-token-value") || !strings.Contains(string(b), "headers Authorization, X-Api-Key") {
+			t.Fatalf("activity %s", b)
+		}
+	})
+}

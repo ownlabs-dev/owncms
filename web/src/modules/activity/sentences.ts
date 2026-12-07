@@ -73,13 +73,16 @@ function webhookEvents(list: string): string {
 }
 
 // What the server writes about a webhook: "<host>; <events>" when it is added, "address <host>; events <events>;
-// turned on|off" for a change, the host when it is deleted, the event when one is sent again.
+// turned on|off" for a change, both with "headers <names>" or "no headers" when the extra headers changed (never
+// their values), the host when it is deleted, the event when one is sent again.
 function describeWebhook(action: string, detail: string): string {
   if (action === 'webhook.redeliver') return capitalize(webhookEvents(detail))
   if (action === 'webhook.delete') return `Called ${detail}`
   return detail
     .split('; ')
     .map((part, i) => {
+      if (part.startsWith('headers ')) return `Sends the headers ${part.slice(8)}`
+      if (part === 'no headers') return 'Sends no extra headers'
       if (action === 'webhook.create' && i === 0) return `Calls ${part}`
       if (action === 'webhook.create') return `When entries are ${webhookEvents(part)}`
       if (part.startsWith('address ')) return `Now calls ${part.slice(8)}`

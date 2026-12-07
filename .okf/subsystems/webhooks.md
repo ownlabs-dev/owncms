@@ -3,7 +3,7 @@ type: Subsystem
 title: Webhooks
 description: Addresses of a site called with a signed POST when entries are published, unpublished, archived, deleted or restored; events recorded in the change's transaction, sent by a background loop with retries.
 tags: [webhooks, outbox, hmac, ssrf]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T18:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T19:00:00Z }
 sources:
   - id: webhooks-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/control/webhooks.go
@@ -27,6 +27,19 @@ manage them (`needAdmin`, reading `needAdminRead`); like content keys they
 belong to the site, and a write token of an admin may manage them, so an
 AI program can set up a rebuild hook. The secret (`ocmw_` + 32 random
 bytes) is returned only by create and by "make a new secret".
+
+**Extra headers.** Up to 10 headers (`WebhookHeader`: name, value) are sent
+with every delivery, for receivers that want a key, such as a deploy hook
+that wants `Authorization: Bearer <token>` (Coolify's
+`POST /api/v1/deploy?uuid=…`). They are kept as one sealed JSON list in
+`webhooks.headers`, under their own purpose `owncms:webhook-headers:<id>`,
+so rotating the secret leaves them alone. Only the names come back
+(`Webhook.Headers`); a change replaces the whole list, and a header given
+without a value keeps the saved value of the header with that name. Names
+are HTTP tokens, put in canonical form; the headers OwnCMS or HTTP set
+(`Host`, `Content-Type`, `Content-Length`, `User-Agent`, `X-Owncms-*`,
+`Proxy-*`, …) are refused; values have no control characters and at most
+4096 bytes. They are set before OwnCMS's own headers.
 
 **Outbox in the same transaction.** `store.Change` carries an optional
 `Event`; `addRevision` calls `addEvent` inside the transaction of the
@@ -63,8 +76,9 @@ and allows plain `http`, for trying webhooks out locally and for tests.
 (`webhooks_allow_private`), so the form for an address says which
 addresses are called.
 
-**Secrets.** Never logged, never in the activity log (which names the
-webhook and the host only, since URLs of build hooks often hold a secret),
+**Secrets.** The secret and the values of extra headers: never logged,
+never in the activity log (which names the webhook, the host and the names
+of the headers only, since URLs of build hooks often hold a secret),
 never in answers after creation. Without `secret.key` webhooks cannot be
 made (`Unavailable`).
 

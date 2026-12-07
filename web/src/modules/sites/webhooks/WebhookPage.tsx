@@ -30,7 +30,20 @@ import {
   updateWebhook,
   webhooksKey,
 } from './api.ts'
-import { addressProblem, DEFAULT_EVENTS, deliveryOutcome, durationText, eventLabel, EVENTS, nameProblem, problemText } from './rules.ts'
+import {
+  addressProblem,
+  DEFAULT_EVENTS,
+  deliveryOutcome,
+  durationText,
+  eventLabel,
+  EVENTS,
+  headerProblem,
+  keepsSavedValue,
+  MAX_HEADERS,
+  nameProblem,
+  problemText,
+  type HeaderRow,
+} from './rules.ts'
 import { SecretDialog } from './SecretDialog.tsx'
 import type { Delivery, Webhook, WebhookEvent, WebhookInput } from './types.ts'
 import { announceTest } from './announce.ts'
@@ -221,7 +234,77 @@ function Deliveries({ site, hook }: { site: Site; hook: Webhook }) {
   )
 }
 
-type Errors = { name?: string; url?: string; events?: string; types?: string }
+type Errors = { name?: string; url?: string; events?: string; types?: string; headers?: Record<number, string> }
+
+let nextHeaderKey = 1
+const headerRow = (name = '', savedName: string | null = null): HeaderRow => ({ key: nextHeaderKey++, name, value: '', savedName })
+
+// Whether the rows differ from what is saved: other names, or a new value.
+function headersChanged(rows: HeaderRow[], saved: string[]): boolean {
+  if (rows.length !== saved.length) return true
+  return rows.some((r, i) => r.value.trim() !== '' || r.name.trim().toLowerCase() !== saved[i].toLowerCase())
+}
+
+function HeadersSection({
+  rows,
+  saved,
+  errors,
+  onChange,
+}: {
+  rows: HeaderRow[]
+  saved: boolean
+  errors: Record<number, string>
+  onChange: (rows: HeaderRow[]) => void
+}) {
+  const update = (key: number, change: Partial<HeaderRow>) => onChange(rows.map((r) => (r.key === key ? { ...r, ...change } : r)))
+  return (
+    <Section
+      title="Extra headers"
+      description="For receivers that want a key with every call, such as a deploy hook that expects Authorization with Bearer and its token. Values are kept secret and not shown again."
+    >
+      <div className="form">
+        {rows.length > 0 ? (
+          <ul className="webhook-headers" aria-label="Extra headers">
+            {rows.map((row, i) => {
+              const keeps = saved && keepsSavedValue(row)
+              const problem = errors[row.key]
+              return (
+                <li key={row.key} className="webhook-header-row">
+                  <Field invalid={problem ? true : undefined}>
+                    <FieldLabel>Name</FieldLabel>
+                    <Input value={row.name} autoComplete="off" spellCheck={false} placeholder="Authorization" onValueChange={(v) => update(row.key, { name: v })} />
+                    {problem ? <FieldError match>{problem}</FieldError> : null}
+                  </Field>
+                  <Field>
+                    <FieldLabel>Value</FieldLabel>
+                    <Input
+                      type="password"
+                      value={row.value}
+                      autoComplete="new-password"
+                      spellCheck={false}
+                      placeholder={keeps ? 'Saved; enter a new one to replace it' : 'Bearer …'}
+                      onValueChange={(v) => update(row.key, { value: v })}
+                    />
+                  </Field>
+                  <Button onClick={() => onChange(rows.filter((r) => r.key !== row.key))}>
+                    Remove<span className="visually-hidden"> header {row.name.trim() || i + 1}</span>
+                  </Button>
+                </li>
+              )
+            })}
+          </ul>
+        ) : (
+          <p className="muted">None. Calls carry only the signature.</p>
+        )}
+        {rows.length < MAX_HEADERS ? (
+          <div>
+            <Button onClick={() => onChange([...rows, headerRow()])}>Add header</Button>
+          </div>
+        ) : null}
+      </div>
+    </Section>
+  )
+}
 
 function WebhookForm({ site, hook }: { site: Site; hook: Webhook | null }) {
   const types = useQuery({ queryKey: typesKey(site.key), queryFn: () => listTypes(site.key) })
@@ -232,6 +315,7 @@ function WebhookForm({ site, hook }: { site: Site; hook: Webhook | null }) {
       : { name: '', url: '', events: DEFAULT_EVENTS, types: [], enabled: true },
   )
   const [someTypes, setSomeTypes] = useState(draft.types.length > 0)
+  const [headers, setHeaders] = useState<HeaderRow[]>(() => (hook?.headers ?? []).map((name) => headerRow(name, name)))
   const [errors, setErrors] = useState<Errors>({})
   const [problem, setProblem] = useState<string | null>(null)
   const [secret, setSecret] = useState<{ id: string; name: string; secret: string } | null>(null)
@@ -257,11 +341,21 @@ function WebhookForm({ site, hook }: { site: Site; hook: Webhook | null }) {
       events: draft.events.length === 0 ? 'Choose at least one.' : undefined,
       types: someTypes && draft.types.length === 0 ? 'Choose at least one content type, or all of them.' : undefined,
     }
+    const headerErrors: Record<number, string> = {}
+    for (const row of headers) {
+      const p = headerProblem(row, headers)
+      if (p) headerErrors[row.key] = p
+    }
+    if (Object.keys(headerErrors).length > 0) found.headers = headerErrors
     if (Object.values(found).some(Boolean)) {
       setErrors(found)
       return
     }
-    const input = { ...draft, name: draft.name.trim(), url: draft.url.trim(), types: someTypes ? draft.types : [] }
+    const input: WebhookInput = { ...draft, name: draft.name.trim(), url: draft.url.trim(), types: someTypes ? draft.types : [] }
+    // Headers go along only when they changed, so saving something else doesn't touch them.
+    if (!hook || headersChanged(headers, hook.headers)) {
+      input.headers = headers.map((r) => ({ name: r.name.trim(), value: r.value.trim() || undefined }))
+    }
     try {
       if (hook) {
         await change.mutateAsync({ siteId: site.id, id: hook.id, version: hook.version, ...input })
@@ -369,6 +463,17 @@ function WebhookForm({ site, hook }: { site: Site; hook: Webhook | null }) {
             </Field>
           </div>
         </Section>
+
+        <HeadersSection
+          rows={headers}
+          saved={hook !== null}
+          errors={errors.headers ?? {}}
+          onChange={(rows) => {
+            setHeaders(rows)
+            setErrors((e) => ({ ...e, headers: undefined }))
+            setProblem(null)
+          }}
+        />
 
         {problem ? (
           <p className="form-error" role="alert">

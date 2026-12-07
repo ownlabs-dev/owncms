@@ -75,3 +75,41 @@ export function typesText(types: string[], names: Map<string, string>): string {
   if (types.length === 0) return 'Entries of every content type'
   return `Entries of ${types.map((key) => names.get(key) ?? key).join(', ')}`
 }
+
+// Names OwnCMS sets itself (reservedHeader in internal/control/webhooks.go).
+const RESERVED_HEADERS = new Set([
+  'host',
+  'content-type',
+  'content-length',
+  'content-encoding',
+  'transfer-encoding',
+  'connection',
+  'keep-alive',
+  'upgrade',
+  'te',
+  'trailer',
+  'expect',
+  'user-agent',
+])
+export const MAX_HEADERS = 10
+
+// A header row of the form. savedName: the name it was saved with; while it keeps that name, the
+// value on the server (never shown) stays unless a new one is entered.
+export type HeaderRow = { key: number; name: string; value: string; savedName: string | null }
+
+export function keepsSavedValue(row: HeaderRow): boolean {
+  return row.savedName !== null && row.savedName.toLowerCase() === row.name.trim().toLowerCase()
+}
+
+export function headerProblem(row: HeaderRow, rows: HeaderRow[]): string | null {
+  const name = row.name.trim()
+  if (!name) return 'Enter the name, such as Authorization.'
+  if (!/^[A-Za-z0-9!#$%&'*+\-.^_`|~]+$/.test(name)) return 'Use letters, digits and hyphens, such as X-Api-Key.'
+  const lower = name.toLowerCase()
+  if (RESERVED_HEADERS.has(lower) || lower.startsWith('x-owncms-') || lower.startsWith('proxy-')) return 'OwnCMS sets this one itself; choose another name.'
+  const first = rows.find((r) => r.name.trim().toLowerCase() === lower)
+  if (first && first.key !== row.key) return 'This name is there twice.'
+  if (!row.value.trim() && !keepsSavedValue(row)) return 'Enter the value.'
+  if (/[\r\n]/.test(row.value)) return 'The value cannot have line breaks.'
+  return null
+}

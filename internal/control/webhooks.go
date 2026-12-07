@@ -61,6 +61,8 @@ const (
 )
 
 const (
+	maxWebhookHeaders  = 10
+	maxHeaderValue     = 4096
 	maxWebhooks        = 20
 	maxWebhookURL      = 2000
 	webhookTimeout     = 10 * time.Second
@@ -83,12 +85,15 @@ var webhookRetries = []time.Duration{time.Minute, 5 * time.Minute, 30 * time.Min
 // Webhook is what callers see of a webhook; its secret only once, in
 // NewWebhookSecret.
 type Webhook struct {
-	ID        string    `json:"id"`
-	Name      string    `json:"name"`
-	URL       string    `json:"url"`
-	Events    []string  `json:"events"`
-	Types     []string  `json:"types"`
-	Enabled   bool      `json:"enabled"`
+	ID      string   `json:"id"`
+	Name    string   `json:"name"`
+	URL     string   `json:"url"`
+	Events  []string `json:"events"`
+	Types   []string `json:"types"`
+	Enabled bool     `json:"enabled"`
+	// Headers are the names of the extra headers; their values are never
+	// shown.
+	Headers   []string  `json:"headers"`
 	Version   int64     `json:"version"`
 	CreatedAt time.Time `json:"created_at"`
 	CreatedBy string    `json:"created_by"`
@@ -112,6 +117,16 @@ type NewWebhook struct {
 	Events  []string
 	Types   []string
 	Enabled *bool
+	Headers []WebhookHeader
+}
+
+// WebhookHeader is an extra header sent with every delivery, such as
+// Authorization for a receiver that wants a key. The value is sealed like
+// the secret and never shown again; in a change, an empty value keeps the
+// value of the header with that name.
+type WebhookHeader struct {
+	Name  string `json:"name"`
+	Value string `json:"value,omitempty"`
 }
 
 // WebhookChange changes a webhook; nil stays. Version is the version the
@@ -123,6 +138,8 @@ type WebhookChange struct {
 	Events  *[]string
 	Types   *[]string
 	Enabled *bool
+	// Headers replaces all extra headers ([] removes them).
+	Headers *[]WebhookHeader
 }
 
 // Delivery is one event sent to a webhook. State is "pending" (to be sent,
@@ -168,8 +185,10 @@ var (
 	errDeliveryNotFound = errorf(NotFound, "delivery not found")
 )
 
-// webhookPurpose binds a sealed secret to its webhook.
-func webhookPurpose(id string) string { return "owncms:webhook:" + id }
+// webhookPurpose binds a sealed secret to its webhook, and
+// webhookHeadersPurpose its sealed headers.
+func webhookPurpose(id string) string        { return "owncms:webhook:" + id }
+func webhookHeadersPurpose(id string) string { return "owncms:webhook-headers:" + id }
 
 // hooks is the state of sending: wake starts a round of the loop early;
 // private allows addresses that are not on the public internet and plain
@@ -196,7 +215,12 @@ func deliveryView(d store.Delivery) Delivery {
 
 func (s *Service) webhookView(ctx context.Context, w store.Webhook) (Webhook, error) {
 	v := Webhook{ID: w.ID, Name: w.Name, URL: w.URL, Events: w.Events, Types: w.Types, Enabled: w.Enabled, Version: w.Version,
-		CreatedAt: w.CreatedAt, CreatedBy: w.CreatedBy, UpdatedAt: w.UpdatedAt}
+		CreatedAt: w.CreatedAt, CreatedBy: w.CreatedBy, UpdatedAt: w.UpdatedAt, Headers: []string{}}
+	// Headers that cannot be opened show no names; sending says why.
+	headers, _ := s.webhookHeaders(w)
+	for _, h := range headers {
+		v.Headers = append(v.Headers, h.Name)
+	}
 	last, err := s.store.Deliveries(ctx, w.ID, 1)
 	if err != nil {
 		return Webhook{}, storeError(err)
@@ -297,6 +321,118 @@ func (s *Service) webhookSecret(w store.Webhook) (string, error) {
 		return "", errorf(Unavailable, "the secret of the webhook %q cannot be read; make a new one", w.Name)
 	}
 	return plain, nil
+}
+
+// reservedHeader says whether OwnCMS or HTTP itself sets a header, so a
+// webhook cannot.
+func reservedHeader(name string) bool {
+	n := strings.ToLower(name)
+	switch n {
+	case "host", "content-type", "content-length", "content-encoding", "transfer-encoding", "connection", "keep-alive",
+		"upgrade", "te", "trailer", "expect", "user-agent":
+		return true
+	}
+	return strings.HasPrefix(n, "x-owncms-") || strings.HasPrefix(n, "proxy-")
+}
+
+func validHeaderName(n string) bool {
+	if n == "" || len(n) > 100 {
+		return false
+	}
+	for _, r := range n {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || strings.ContainsRune("!#$%&'*+-.^_`|~", r)) {
+			return false
+		}
+	}
+	return true
+}
+
+func validHeaderValue(v string) bool {
+	for _, r := range v {
+		if r < ' ' && r != '\t' || r == 0x7f {
+			return false
+		}
+	}
+	return utf8.ValidString(v)
+}
+
+// validHeaders checks a webhook's extra headers; an empty value takes the
+// value of old's header with the same name. Messages name the header,
+// never its value.
+func validHeaders(in, old []WebhookHeader) ([]WebhookHeader, error) {
+	if len(in) > maxWebhookHeaders {
+		return nil, errorf(Invalid, "a webhook can send at most %d extra headers", maxWebhookHeaders)
+	}
+	out := []WebhookHeader{}
+	for _, h := range in {
+		name := strings.TrimSpace(h.Name)
+		if !validHeaderName(name) {
+			return nil, errorf(Invalid, "%q is not a header name; use letters, digits and hyphens, such as Authorization or X-Api-Key", name)
+		}
+		name = http.CanonicalHeaderKey(name)
+		if reservedHeader(name) {
+			return nil, errorf(Invalid, "the header %s is set by OwnCMS itself; choose another one", name)
+		}
+		if slices.ContainsFunc(out, func(o WebhookHeader) bool { return o.Name == name }) {
+			return nil, errorf(Invalid, "the header %s is there twice", name)
+		}
+		value := strings.TrimSpace(h.Value)
+		if value == "" {
+			i := slices.IndexFunc(old, func(o WebhookHeader) bool { return strings.EqualFold(o.Name, name) })
+			if i < 0 {
+				return nil, errorf(Invalid, "enter a value for the header %s", name)
+			}
+			value = old[i].Value
+		}
+		if len(value) > maxHeaderValue || !validHeaderValue(value) {
+			return nil, errorf(Invalid, "the value of the header %s can have at most %d characters and no line breaks", name, maxHeaderValue)
+		}
+		out = append(out, WebhookHeader{Name: name, Value: value})
+	}
+	return out, nil
+}
+
+// sealWebhookHeaders seals a webhook's headers ("" when there are none).
+func (s *Service) sealWebhookHeaders(id string, h []WebhookHeader) (string, error) {
+	if len(h) == 0 {
+		return "", nil
+	}
+	if s.secrets == nil {
+		return "", errorf(Unavailable, "webhooks need the secret key (secret.key in the data directory)")
+	}
+	b, err := json.Marshal(h)
+	if err != nil {
+		return "", newError(Internal, err)
+	}
+	return s.secrets.SealString(string(b), webhookHeadersPurpose(id)), nil
+}
+
+// webhookHeaders opens a webhook's headers.
+func (s *Service) webhookHeaders(w store.Webhook) ([]WebhookHeader, error) {
+	if w.Headers == "" {
+		return nil, nil
+	}
+	if s.secrets == nil {
+		return nil, errorf(Unavailable, "the secret key is not available")
+	}
+	plain, err := s.secrets.OpenString(w.Headers, webhookHeadersPurpose(w.ID))
+	var out []WebhookHeader
+	if err == nil {
+		err = json.Unmarshal([]byte(plain), &out)
+	}
+	if err != nil {
+		slog.Error("could not open the headers of a webhook; was secret.key replaced?", "webhook", w.ID, "err", err)
+		return nil, errorf(Unavailable, "the headers of the webhook %q cannot be read; enter them again", w.Name)
+	}
+	return out, nil
+}
+
+func headerNames(h []WebhookHeader) string {
+	names := make([]string, len(h))
+	for i, v := range h {
+		names[i] = v.Name
+	}
+	return strings.Join(names, ", ")
 }
 
 // webhookTarget names a webhook in the activity log: the site, its name
@@ -401,19 +537,31 @@ func (s *Service) CreateWebhook(ctx context.Context, a Actor, siteRef string, n 
 	if len(list) >= maxWebhooks {
 		return NewWebhookSecret{}, errorf(Conflict, "a site can have at most %d webhooks; delete one that is no longer used", maxWebhooks)
 	}
+	headers, err := validHeaders(n.Headers, nil)
+	if err != nil {
+		return NewWebhookSecret{}, err
+	}
 	id := store.NewID()
 	secret := WebhookSecretPrefix + randomString(32)
 	sealed, err := s.sealWebhookSecret(id, secret)
 	if err != nil {
 		return NewWebhookSecret{}, err
 	}
+	sealedHeaders, err := s.sealWebhookHeaders(id, headers)
+	if err != nil {
+		return NewWebhookSecret{}, err
+	}
 	enabled := n.Enabled == nil || *n.Enabled
 	w, err := s.store.CreateWebhook(ctx, store.Webhook{ID: id, SiteID: site.ID, Name: name, URL: address, Events: events, Types: types,
-		Enabled: enabled, Secret: sealed, CreatedBy: a.label()})
+		Enabled: enabled, Secret: sealed, Headers: sealedHeaders, CreatedBy: a.label()})
 	if err != nil {
 		return NewWebhookSecret{}, storeError(err)
 	}
-	s.record(ctx, a, "webhook.create", webhookTarget(site, w), webhookHost(w.URL)+"; "+strings.Join(events, ", "))
+	detail := webhookHost(w.URL) + "; " + strings.Join(events, ", ")
+	if len(headers) > 0 {
+		detail += "; headers " + headerNames(headers)
+	}
+	s.record(ctx, a, "webhook.create", webhookTarget(site, w), detail)
 	v, err := s.webhookView(ctx, w)
 	return NewWebhookSecret{Webhook: v, Secret: secret}, err
 }
@@ -452,6 +600,23 @@ func (s *Service) UpdateWebhook(ctx context.Context, a Actor, siteRef, id string
 	if c.Types != nil {
 		if w.Types, err = s.validTypes(ctx, site, *c.Types); err != nil {
 			return Webhook{}, err
+		}
+	}
+	if c.Headers != nil {
+		// Old headers that cannot be opened are dropped; values given
+		// again replace them.
+		old, _ := s.webhookHeaders(w)
+		next, err := validHeaders(*c.Headers, old)
+		if err != nil {
+			return Webhook{}, err
+		}
+		if w.Headers, err = s.sealWebhookHeaders(w.ID, next); err != nil {
+			return Webhook{}, err
+		}
+		if len(next) == 0 {
+			what = append(what, "no headers")
+		} else {
+			what = append(what, "headers "+headerNames(next))
 		}
 	}
 	if c.Enabled != nil && *c.Enabled != w.Enabled {
@@ -668,12 +833,16 @@ func (s *Service) attempt(ctx context.Context, w store.Webhook, d store.Delivery
 	d.LastAt = &now
 	d.StatusCode, d.Response, d.Error, d.DurationMS = 0, "", "", 0
 	secret, err := s.webhookSecret(w)
+	var headers []WebhookHeader
+	if err == nil {
+		headers, err = s.webhookHeaders(w)
+	}
 	if err != nil {
 		d.Error = err.Error()
 	} else if !w.Enabled && d.Event != EventTest {
 		d.Error = "the webhook is turned off"
 	} else {
-		d.StatusCode, d.Response, d.DurationMS, d.Error = s.post(ctx, w, d, secret, now)
+		d.StatusCode, d.Response, d.DurationMS, d.Error = s.post(ctx, w, d, secret, headers, now)
 	}
 	switch {
 	case d.Error == "" && d.StatusCode >= 200 && d.StatusCode < 300:
@@ -696,13 +865,16 @@ func (s *Service) attempt(ctx context.Context, w store.Webhook, d store.Delivery
 // post sends the body and returns the status code, the start of the
 // answer, how long it took and what went wrong ("" when there was an
 // answer).
-func (s *Service) post(ctx context.Context, w store.Webhook, d store.Delivery, secret string, at time.Time) (int, string, int64, string) {
+func (s *Service) post(ctx context.Context, w store.Webhook, d store.Delivery, secret string, headers []WebhookHeader, at time.Time) (int, string, int64, string) {
 	ctx, cancel := context.WithTimeout(ctx, webhookTimeout)
 	defer cancel()
 	body := []byte(d.Payload)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, w.URL, strings.NewReader(d.Payload))
 	if err != nil {
 		return 0, "", 0, "the address cannot be called"
+	}
+	for _, h := range headers {
+		req.Header.Set(h.Name, h.Value)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", "OwnCMS/"+s.version)

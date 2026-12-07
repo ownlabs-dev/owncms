@@ -3,7 +3,7 @@ type: Concept
 title: Stored-format names
 description: Names that are part of stored data, cookies or clients' configuration and must never change once released.
 tags: [compatibility, stored-format]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T19:00:00Z }
 sources:
   - id: activity-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/store/activity.go
@@ -43,6 +43,7 @@ sources:
 | `affects_entries`, `password_change_required` and the other error codes | for programs | scripts and AI programs that react to them |
 | `owncms:storage:<storage id>` | purpose of the sealed keys of a storage for media | the storage can no longer be reached |
 | `owncms:webhook:<webhook id>` | purpose of the sealed secret of a webhook | the webhook can no longer sign; a new secret must be made |
+| `owncms:webhook-headers:<webhook id>` | purpose of the sealed extra headers of a webhook (JSON list of `{"name", "value"}`) | the headers can no longer be sent; they must be entered again |
 | `ocmw_` | prefix of webhook secrets | secret scanners |
 | `X-Owncms-Event`, `X-Owncms-Delivery`, `X-Owncms-Signature` (`t=<unix>,v1=<hex HMAC-SHA256 of "<t>.<body>">`) | headers of webhook deliveries | every receiver that checks them |
 | the webhook events (`entry.publish`, `entry.unpublish`, `entry.archive`, `entry.delete`, `entry.restore`, `test`) and the payload members (`id`, `event`, `at`, `site`, `entry` with `id`, `type`, `slug`, `title`, `published_at`) | webhook deliveries; the API and MCP tools of webhooks | every receiver and script that reads them |
