@@ -18,6 +18,9 @@
 
 **Running it**
 
+- [[Docker|Docker]]
+- [[systemd|systemd]]
+- [[Releases|Releases]]
 - [[Reference|Reference]]
 - [[Backups|Backups]]
 

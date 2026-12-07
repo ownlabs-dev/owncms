@@ -10,3 +10,4 @@
 * [Backups](backups.md) - Encrypted, incremental backups of a whole instance to S3, SFTP or a folder, on a schedule or on demand, and restoring an instance on the command line; adapted from OwnMail.
 * [Webhooks](webhooks.md) - Addresses of a site called with a signed POST when entries are published, unpublished, archived, deleted or restored; events recorded in the change's transaction, sent by a background loop with retries.
 * [Web interface](web-ui.md) - The administration at /admin/, a React app embedded in the binary with the build tag webui.
+* [Image and releases](image-and-releases.md) - The container image, the compose files with Caddy and Postgres, the systemd unit, and releases made by hand with the version from Conventional Commits.
