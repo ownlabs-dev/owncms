@@ -13,7 +13,7 @@ require (
 	github.com/ownlabs-dev/sesam/v2 v2.5.0
 	golang.org/x/image v0.48.0
 	golang.org/x/text v0.44.0
-	modernc.org/sqlite v1.63.0
+	modernc.org/sqlite v1.64.0
 	rsc.io/qr v0.2.0
 )
 
