@@ -261,6 +261,67 @@ type webhookDeliveryRow struct {
 	CreatedAt  time.Time
 }
 
+// backupTargetRow is a place backups go to (internal/control,
+// backups.go): S3, SFTP or a folder on this server. Settings is the JSON
+// of what is not secret, Secret the sealed JSON of the rest (panzerschrank,
+// purpose "owncms:backup-target:<id>"). RepositoryID is the id of the
+// backups there (fixed when it was set up). Schedule holds the daily times
+// ("03:00 15:30", server time; "" only on demand), Keep* the retention.
+// DueFrom: scheduled times at or before it are done.
+type backupTargetRow struct {
+	ID           string
+	Name         string `db:",unique"`
+	Kind         string
+	Settings     string
+	Secret       string
+	RepositoryID string
+	Schedule     string
+	KeepLast     int
+	KeepDaily    int
+	KeepWeekly   int
+	KeepMonthly  int
+	DueFrom      *time.Time
+	CreatedBy    string
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+}
+
+// backupRunRow is one backup to a target. Trigger is "schedule" or
+// "manual", Status "succeeded" or "failed"; Error says what went wrong in
+// words for people (the technical text only goes to the server log).
+// Skipped counts the files left out, SkippedPaths and SkippedReasons name
+// the first few; Parts are the sizes of the parts. It goes with its
+// target; the newest runs of each target are kept.
+type backupRunRow struct {
+	ID             string
+	TargetID       string `db:",ref=backup_targets,cascade,index"`
+	Trigger        string
+	Status         string
+	StartedAt      time.Time
+	FinishedAt     time.Time
+	SnapshotID     string
+	Files          int64
+	Bytes          int64
+	NewBytes       int64
+	Uploaded       int64
+	Pruned         int
+	Error          string
+	Skipped        int64
+	SkippedPaths   []string
+	SkippedReasons []string
+	Parts          []BackupRunPart
+}
+
+// backupKeyRow is the recovery key of the backup targets (one row, id
+// "recovery"), sealed (purpose "owncms:backup:recovery-key"). Confirmed is
+// set once an admin said it is kept safe; until then it is handed out.
+type backupKeyRow struct {
+	ID        string
+	Sealed    string
+	Confirmed bool
+	CreatedAt time.Time
+}
+
 // activityRow: Seq numbers the entries in the order they were written.
 // TargetKind and TargetID name the thing the entry is about by its id (see
 // the Target… kinds in activity.go); entries written before they existed,
@@ -292,6 +353,10 @@ type repos struct {
 	search    *ablage.Repository[searchDocRow]
 	webhooks  *ablage.Repository[webhookRow]
 	hookSends *ablage.Repository[webhookDeliveryRow]
+
+	backupTargets *ablage.Repository[backupTargetRow]
+	backupRuns    *ablage.Repository[backupRunRow]
+	backupKeys    *ablage.Repository[backupKeyRow]
 }
 
 func newRepos(st ablage.Store) (repos, error) {
@@ -332,6 +397,12 @@ func newRepos(st ablage.Store) (repos, error) {
 	r.hookSends, err = ablage.NewRepository[webhookDeliveryRow](st, "webhook_deliveries",
 		ablage.WithIndex("webhook_id", "created_at"), ablage.WithIndex("next_at"))
 	add(err)
+	r.backupTargets, err = ablage.NewRepository[backupTargetRow](st, "backup_targets")
+	add(err)
+	r.backupRuns, err = ablage.NewRepository[backupRunRow](st, "backup_runs", ablage.WithIndex("target_id", "finished_at"))
+	add(err)
+	r.backupKeys, err = ablage.NewRepository[backupKeyRow](st, "backup_keys")
+	add(err)
 	return r, errors.Join(errs...)
 }
 
@@ -352,6 +423,10 @@ func (r repos) with(tx ablage.Store) repos {
 		search:    r.search.With(tx),
 		webhooks:  r.webhooks.With(tx),
 		hookSends: r.hookSends.With(tx),
+
+		backupTargets: r.backupTargets.With(tx),
+		backupRuns:    r.backupRuns.With(tx),
+		backupKeys:    r.backupKeys.With(tx),
 	}
 }
 

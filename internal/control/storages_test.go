@@ -14,6 +14,7 @@ import (
 
 	"github.com/ownlabs-dev/owncms/internal/store"
 	"github.com/ownlabs-dev/owncms/internal/store/storetest"
+	"github.com/ownlabs-dev/owncms/internal/target"
 )
 
 // fakeStorages lets an "S3" storage be a directory per bucket, reachable
@@ -38,7 +39,7 @@ func fakeStorages(t *testing.T, svc *Service) map[string]depot.Store {
 			}
 			stores[set.Bucket], st = l, l
 		}
-		return nopCloser{st}, nil
+		return target.NopCloser{Store: st}, nil
 	}
 	return stores
 }
@@ -63,19 +64,19 @@ func TestStorageSettings(t *testing.T) {
 		{StorageSettings{Kind: StorageSFTP, Addr: "u@h", User: "u", HostKeys: []string{"ssh-ed25519 AAAA"}}, "host name"},
 		{StorageSettings{Kind: StorageSFTP, Addr: "h:23", User: "u", HostKeys: []string{"ssh-ed25519 AAAA"}}, ""},
 	} {
-		err := c.set.clean().validate(ok)
+		err := validateStorage(c.set.Clean(), ok)
 		if c.want == "" && err != nil || c.want != "" && (err == nil || !strings.Contains(err.Error(), c.want)) {
 			t.Errorf("%+v: %v, want %q", c.set, err, c.want)
 		}
 	}
-	if err := s3Settings("b").validate(StorageSecrets{}); err == nil || !strings.Contains(err.Error(), "secret key") {
+	if err := validateStorage(s3Settings("b"), StorageSecrets{}); err == nil || !strings.Contains(err.Error(), "secret key") {
 		t.Errorf("no secret key: %v", err)
 	}
-	keys := StorageSettings{HostKeys: []string{"# comment\nhost ssh-ed25519 AAAA\n\n"}}.clean().HostKeys
+	keys := StorageSettings{HostKeys: []string{"# comment\nhost ssh-ed25519 AAAA\n\n"}}.Clean().HostKeys
 	if len(keys) != 1 || keys[0] != "host ssh-ed25519 AAAA" {
 		t.Errorf("host keys %q", keys)
 	}
-	if got := (StorageSecrets{}).merge(StorageSecrets{SecretAccessKey: "old"}); got.SecretAccessKey != "old" {
+	if got := (StorageSecrets{}).Merge(StorageSecrets{SecretAccessKey: "old"}); got.SecretAccessKey != "old" {
 		t.Errorf("merge %+v", got)
 	}
 }

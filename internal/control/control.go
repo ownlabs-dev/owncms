@@ -43,6 +43,9 @@ type Config struct {
 	// the public internet (loopback, the local network) and plain http.
 	// Only for trying webhooks out locally and for tests.
 	WebhooksAllowPrivate bool
+	// DataDir is the data directory that backups hold ("": backups cannot
+	// run, only be set up; tests).
+	DataDir string
 }
 
 // Service owns every operation of OwnCMS.
@@ -65,6 +68,9 @@ type Service struct {
 	version     string
 	// hooks is the state of sending webhooks (webhooks.go).
 	hooks *hooks
+	// backups are the places for backups and the backup under way
+	// (backups.go, backuprun.go).
+	backups *backups
 
 	// signin holds the setup code and the slots for password checks
 	// (auth.go); auth and pw are sesam and its password plugin, which keep
@@ -83,7 +89,8 @@ func New(ctx context.Context, cfg Config) (*Service, error) {
 	s := &Service{store: cfg.Store, secrets: cfg.Secrets, now: cfg.Now, version: cfg.Version,
 		media: cfg.Media, tempDir: cfg.TempDir, maxUpload: cfg.MaxUpload, fetchAddrOK: publicAddr, renders: newRenders(),
 		stores: &storeCache{open: map[string]cachedStore{}}, openStorage: openStorage,
-		hooks: &hooks{wake: make(chan struct{}, 1), private: cfg.WebhooksAllowPrivate}}
+		hooks:   &hooks{wake: make(chan struct{}, 1), private: cfg.WebhooksAllowPrivate},
+		backups: newBackups(cfg.DataDir)}
 	if s.maxUpload <= 0 {
 		s.maxUpload = DefaultMaxUpload
 	}
@@ -106,12 +113,18 @@ func New(ctx context.Context, cfg Config) (*Service, error) {
 func (s *Service) Version() string { return s.version }
 
 // Run does the background work until ctx ends: removing ended sessions,
-// emptying the bin of entries and sending webhooks.
+// emptying the bin of entries, sending webhooks and the backups that are due.
 func (s *Service) Run(ctx context.Context) {
 	defer s.stores.close()
 	go s.runBinCleanup(ctx)
 	go s.runWebhooks(ctx)
+	backupsDone := make(chan struct{})
+	go func() {
+		defer close(backupsDone)
+		s.runBackups(ctx)
+	}()
 	s.runSessionCleanup(ctx)
+	<-backupsDone
 }
 
 // record writes an entry of the activity log; failures are logged only.
