@@ -3,18 +3,19 @@ import { activityLink, splitAtTarget } from './links.ts'
 
 describe('activityLink', () => {
   it('links what still exists', () => {
-    expect(activityLink({ action: 'token.create', target: 'Claude' })).toBe('#/tokens')
-    expect(activityLink({ action: 'user.create', target: 'eli@example.com' })).toBe('#/people')
-    expect(activityLink({ action: 'user.access', target: 'eli@example.com' })).toBe('#/people')
-    expect(activityLink({ action: 'storage.use', target: 'Bucket' })).toBe('#/storage')
-    expect(activityLink({ action: 'storage.delete', target: 'Bucket' })).toBeNull()
+    expect(activityLink({ target: 'Claude', target_kind: 'token' })).toBe('#/tokens')
+    expect(activityLink({ target: 'eli@example.com', target_kind: 'user' })).toBe('#/people')
+    expect(activityLink({ target: 'Shop', target_kind: 'site' })).toBe('#/sites')
+    expect(activityLink({ target: 'Bucket', target_kind: 'storage' })).toBe('#/storage')
   })
 
-  it('links nothing that was removed or has no page', () => {
-    expect(activityLink({ action: 'token.delete', target: 'Claude' })).toBeNull()
-    expect(activityLink({ action: 'user.delete', target: 'eli@example.com' })).toBeNull()
-    expect(activityLink({ action: 'user.password', target: 'anna@example.com' })).toBeNull()
-    expect(activityLink({ action: 'token.create', target: '' })).toBeNull()
+  it('links nothing that is gone, has no page or names nothing', () => {
+    // The server leaves the kind out once the token, person, site or storage is gone.
+    expect(activityLink({ target: 'Claude' })).toBeNull()
+    expect(activityLink({ target: 'eli@example.com' })).toBeNull()
+    expect(activityLink({ target: 'Shop' })).toBeNull()
+    expect(activityLink({ target: 'Bucket' })).toBeNull()
+    expect(activityLink({ target: '', target_kind: 'token' })).toBeNull()
   })
 })
 

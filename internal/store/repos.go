@@ -198,14 +198,19 @@ type storageRow struct {
 }
 
 // activityRow: Seq numbers the entries in the order they were written.
+// TargetKind and TargetID name the thing the entry is about by its id (see
+// the Target… kinds in activity.go); entries written before they existed,
+// and entries about things without a page, leave them empty.
 type activityRow struct {
-	ID     string
-	Seq    int64 `db:",unique"`
-	At     time.Time
-	Actor  string
-	Action string
-	Target string
-	Detail string
+	ID         string
+	Seq        int64 `db:",unique"`
+	At         time.Time
+	Actor      string
+	Action     string
+	Target     string
+	Detail     string
+	TargetKind string
+	TargetID   string
 }
 
 type repos struct {

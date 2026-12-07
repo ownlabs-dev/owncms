@@ -134,7 +134,7 @@ func (s *Service) AddPerson(ctx context.Context, a Actor, email, password string
 		s.dropAuthUser(ctx, au.ID)
 		return User{}, storeError(err)
 	}
-	s.record(ctx, a, "user.create", u.Email, s.accessDetail(ctx, role, sites))
+	s.recordAbout(ctx, a, "user.create", store.TargetUser, u.ID, u.Email, s.accessDetail(ctx, role, sites))
 	v, err := s.userViews(ctx, u)
 	if err != nil {
 		return User{}, err
@@ -162,7 +162,7 @@ func (s *Service) SetPersonAccess(ctx context.Context, a Actor, id string, acc A
 	if err != nil {
 		return User{}, storeError(err)
 	}
-	s.record(ctx, a, "user.access", u.Email, s.accessDetail(ctx, role, sites))
+	s.recordAbout(ctx, a, "user.access", store.TargetUser, u.ID, u.Email, s.accessDetail(ctx, role, sites))
 	v, err := s.userViews(ctx, u)
 	if err != nil {
 		return User{}, err
@@ -211,7 +211,7 @@ func (s *Service) SetPersonPassword(ctx context.Context, a Actor, id, password s
 	if off {
 		detail = "two-factor sign-in turned off"
 	}
-	s.record(ctx, a, "user.password-set", u.Email, detail)
+	s.recordAbout(ctx, a, "user.password-set", store.TargetUser, u.ID, u.Email, detail)
 	return nil
 }
 
