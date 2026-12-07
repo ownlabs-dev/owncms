@@ -5,5 +5,5 @@ export type Activity = {
   target: string
   detail: string
   // What the target is, sent only while it still exists.
-  targetKind?: 'token' | 'user' | 'site' | 'storage'
+  target_kind?: 'token' | 'user' | 'site' | 'storage'
 }

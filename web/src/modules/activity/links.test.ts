@@ -3,10 +3,10 @@ import { activityLink, splitAtTarget } from './links.ts'
 
 describe('activityLink', () => {
   it('links what still exists', () => {
-    expect(activityLink({ target: 'Claude', targetKind: 'token' })).toBe('#/tokens')
-    expect(activityLink({ target: 'eli@example.com', targetKind: 'user' })).toBe('#/people')
-    expect(activityLink({ target: 'Shop', targetKind: 'site' })).toBe('#/sites')
-    expect(activityLink({ target: 'Bucket', targetKind: 'storage' })).toBe('#/storage')
+    expect(activityLink({ target: 'Claude', target_kind: 'token' })).toBe('#/tokens')
+    expect(activityLink({ target: 'eli@example.com', target_kind: 'user' })).toBe('#/people')
+    expect(activityLink({ target: 'Shop', target_kind: 'site' })).toBe('#/sites')
+    expect(activityLink({ target: 'Bucket', target_kind: 'storage' })).toBe('#/storage')
   })
 
   it('links nothing that is gone, has no page or names nothing', () => {
@@ -15,7 +15,7 @@ describe('activityLink', () => {
     expect(activityLink({ target: 'eli@example.com' })).toBeNull()
     expect(activityLink({ target: 'Shop' })).toBeNull()
     expect(activityLink({ target: 'Bucket' })).toBeNull()
-    expect(activityLink({ target: '', targetKind: 'token' })).toBeNull()
+    expect(activityLink({ target: '', target_kind: 'token' })).toBeNull()
   })
 })
 

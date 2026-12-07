@@ -1,7 +1,7 @@
 # Update Log
 
 ## 2026-12-07
-* **Update**: the activity log points only to what still exists (#17) — `activity.target_kind` and `target_id` for access tokens, people, sites and storages; `Activities` answers `targetKind` only while the thing exists (and a token only to its owner), checked per kind for the page of entries; older entries link nowhere — [Control](/subsystems/control.md), [Stored-format names](/concepts/stored-format-names.md).
+* **Update**: the activity log points only to what still exists (#17) — `activity.target_kind` and `target_id` for access tokens, people, sites and storages; `Activities` answers `target_kind` only while the thing exists (and a token only to its owner), checked per kind for the page of entries; older entries link nowhere — [Control](/subsystems/control.md), [Stored-format names](/concepts/stored-format-names.md).
 
 ## 2026-12-04
 * **Update**: media on S3 or SFTP (#11, second part) — table `storages` with settings and keys sealed under `owncms:storage:<id>`, `media.storage`, the current storage for new media, every medium read from its own, a storage checked before it is saved and kept while it holds media; API `/api/storages` (people signed in with a password, admins of all sites), a Storage page in the web interface; tests against MinIO and SFTP with depot's test services; step 5 of the roadmap done — [Media](/subsystems/media.md), [Stored-format names](/concepts/stored-format-names.md), [Roadmap](/roadmap.md).

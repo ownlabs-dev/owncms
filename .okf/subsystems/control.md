@@ -43,10 +43,10 @@ Entries about something with a page of its own (an access token, a person,
 a site, a storage) are written with `recordAbout`, which also keeps the
 thing's kind and id (`target_kind`, `target_id`). When the log is read,
 `Activities` checks for the page of entries which of those still exist, one
-query per kind and no joins, and answers `targetKind` only for those; access
+query per kind and no joins, and answers `target_kind` only for those; access
 tokens count only when they are the reader's own, since nobody sees another
 person's tokens. The web interface links an entry's name only when
-`targetKind` is there, so nothing points to what was deleted or removed.
+`target_kind` is there, so nothing points to what was deleted or removed.
 Entries written before the ids were kept have none and link nowhere.[^activity-go]
 
 [^control-go]: internal/control/control.go

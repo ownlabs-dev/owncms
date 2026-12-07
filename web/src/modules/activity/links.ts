@@ -1,12 +1,12 @@
 import { hrefFor } from '../../shared/routing/index.ts'
 import type { Activity } from './types.ts'
 
-// Where the thing an entry names lives now. The server says what it is (targetKind) only while it
+// Where the thing an entry names lives now. The server says what it is (target_kind) only while it
 // still exists and you may see it; entries about something deleted, removed or never shown link
 // nowhere.
-export function activityLink({ target, targetKind }: Pick<Activity, 'target' | 'targetKind'>): string | null {
+export function activityLink({ target, target_kind }: Pick<Activity, 'target' | 'target_kind'>): string | null {
   if (!target) return null
-  switch (targetKind) {
+  switch (target_kind) {
     case 'token':
       return hrefFor('tokens')
     case 'storage':

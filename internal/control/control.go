@@ -128,7 +128,7 @@ type Activity struct {
 	// "storage") while it still exists and the reader may see it; empty
 	// when it is gone, when it has no page, and for entries written before
 	// OwnCMS kept track of it.
-	TargetKind string `json:"targetKind,omitempty"`
+	TargetKind string `json:"target_kind,omitempty"`
 }
 
 // Activities returns the newest entries of the activity log first.
