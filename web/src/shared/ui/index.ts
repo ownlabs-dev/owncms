@@ -25,6 +25,7 @@ export {
   PlusIcon,
   RecordsIcon,
   RedirectIcon,
+  SearchIcon,
   SettingsIcon,
   ShieldIcon,
   SignOutIcon,

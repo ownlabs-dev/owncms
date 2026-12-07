@@ -240,6 +240,15 @@ export function StatusIcon() {
   )
 }
 
+export function SearchIcon() {
+  return (
+    <svg {...common}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </svg>
+  )
+}
+
 export function ListIcon() {
   return (
     <svg {...common}>

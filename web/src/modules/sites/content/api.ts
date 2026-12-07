@@ -1,5 +1,5 @@
 import { encodeSegment, request } from '../../../shared/api/index.ts'
-import type { ContentType, Diff, Entry, EntryList, Revision, RevisionList, Schema, Values } from './types.ts'
+import type { ContentType, Diff, Entry, EntryList, Revision, RevisionList, Schema, SearchResults, Values } from './types.ts'
 
 // Query keys: one key always means the same loader. The sidebar shares typesKey with the pages.
 export const typesKey = (site: string) => ['sites', site, 'types'] as const
@@ -9,6 +9,8 @@ export const entriesKey = (site: string, type: string, status: string, offset: n
 export const entryKey = (site: string, id: string) => ['sites', site, 'entry', id] as const
 export const revisionsKey = (site: string, id: string, limit: number) => ['sites', site, 'entry', id, 'revisions', limit] as const
 export const revisionKey = (site: string, id: string, number: number) => ['sites', site, 'entry', id, 'revision', number] as const
+export const searchKey = (site: string, words: string, offset: number, limit: number) =>
+  ['sites', site, 'search', words, offset, limit] as const
 export const diffKey = (site: string, id: string, from: number, to: number) => ['sites', site, 'entry', id, 'diff', from, to] as const
 
 const sitePath = (site: string) => `/sites/${encodeSegment(site)}`
@@ -74,3 +76,10 @@ export async function diffRevisions(site: string, id: string, from: number, to: 
 
 export const revertEntry = ({ site, id, revision, version, reason }: { site: string; id: string; revision: number; version: number; reason?: string }) =>
   request<Entry>(`${sitePath(site)}/entries/${encodeSegment(id)}/revert`, { method: 'POST', body: { revision, version, reason } })
+
+// The drafts of a site's entries with every word (each also as the start of a longer word).
+export async function searchEntries(site: string, words: string, offset: number, limit: number): Promise<SearchResults> {
+  const query = new URLSearchParams({ q: words, limit: String(limit), offset: String(offset) })
+  const found = await request<SearchResults>(`${sitePath(site)}/search?${query}`)
+  return { results: found.results ?? [], total: found.total ?? 0 }
+}

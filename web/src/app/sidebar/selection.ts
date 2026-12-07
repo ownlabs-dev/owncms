@@ -1,7 +1,7 @@
 import type { NavRow } from '../../modules/types.ts'
 import { siteHref, siteKeyFromSegments, type ContentType } from '../../modules/sites/index.ts'
 import type { Route } from '../../shared/routing/index.ts'
-import { ImageIcon, ListIcon, OverviewIcon, SettingsIcon, StackIcon } from '../../shared/ui/index.ts'
+import { ImageIcon, ListIcon, OverviewIcon, SearchIcon, SettingsIcon, StackIcon } from '../../shared/ui/index.ts'
 
 // The rail's first tile: all sites, with the start page and the areas. Every other tile is a site.
 export const ALL = 'all'
@@ -13,7 +13,7 @@ export function selectTile(route: Route, siteKeys: string[]): string {
   return key && siteKeys.includes(key) ? key : ALL
 }
 
-// The column of a site: its overview, a row per content type (its entries), its images and files, and for administrators the
+// The column of a site: its overview, its search, a row per content type (its entries), its images and files, and for administrators the
 // fields and types and the settings.
 export function siteRows(key: string, admin: boolean, types: Pick<ContentType, 'key' | 'name'>[] = []): NavRow[] {
   const inSite = (route: Route) => siteKeyFromSegments(route.segments) === key
@@ -24,6 +24,13 @@ export function siteRows(key: string, admin: boolean, types: Pick<ContentType, '
       href: siteHref(key),
       icon: OverviewIcon,
       isCurrent: (route) => inSite(route) && route.segments.length === 2,
+    },
+    {
+      key: `site:${key}:search`,
+      label: 'Search',
+      href: siteHref(key, 'search'),
+      icon: SearchIcon,
+      isCurrent: (route) => inSite(route) && route.segments[2] === 'search',
     },
   ]
   for (const type of types) {
