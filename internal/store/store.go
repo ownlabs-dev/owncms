@@ -30,8 +30,11 @@ import (
 type Store struct {
 	// db is the database behind st; nil for a store from New.
 	db *sql.DB
-	st ablage.Store
-	r  repos
+	// dialect is "sqlite" or "postgres", "" for a store from New: search
+	// is the one place with SQL of OwnCMS's own (search.go).
+	dialect string
+	st      ablage.Store
+	r       repos
 	// Now is the clock for created_at and similar fields.
 	Now func() time.Time
 }
@@ -100,7 +103,7 @@ func open(db *sql.DB, d sqlstore.Dialect, name string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	s := &Store{db: db, st: ss, Now: time.Now}
+	s := &Store{db: db, dialect: d.String(), st: ss, Now: time.Now}
 	if s.r, err = newRepos(ss); err != nil {
 		db.Close()
 		return nil, err
@@ -108,6 +111,10 @@ func open(db *sql.DB, d sqlstore.Dialect, name string) (*Store, error) {
 	if err := s.st.Migrate(context.Background()); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("migrate %s: %w", name, err)
+	}
+	if err := s.prepareSearch(context.Background()); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("prepare search on %s: %w", name, err)
 	}
 	return s, nil
 }

@@ -7,6 +7,7 @@
 //
 //	GET /content/<site>                    the site and its content types (JSON)
 //	GET /content/<site>/llms.txt           the content, for AI programs
+//	GET /content/<site>/search             entries found by words (JSON): q, type, lang, limit, offset
 //	GET /content/<site>/<type>             entries (JSON): lang, sort, limit, offset, resolve, filter.<field>
 //	GET /content/<site>/<type>/<slug>      one entry (JSON): lang, resolve
 //	GET /content/<site>/<type>/<slug>.md   one entry as Markdown: lang
@@ -64,6 +65,7 @@ func Handler(svc *control.Service, baseURL func(*http.Request) string) http.Hand
 	mux.HandleFunc("GET /content/{site}", s.index)
 	mux.HandleFunc("GET /content/{site}/{$}", s.index)
 	mux.HandleFunc("GET /content/{site}/llms.txt", s.llms)
+	mux.HandleFunc("GET /content/{site}/search", s.search)
 	mux.HandleFunc("GET /content/{site}/{type}", s.list)
 	mux.HandleFunc("GET /content/{site}/{type}/{slug}", s.entry)
 	mux.HandleFunc("GET /content/{site}/media/{id}", s.medium)
@@ -142,6 +144,34 @@ func (s *server) list(w http.ResponseWriter, r *http.Request) {
 	call(w, r, func(k string) {
 		q.Base = s.base(r)
 		v, err := s.svc.ContentEntries(r.Context(), r.PathValue("site"), k, r.PathValue("type"), q)
+		if err != nil {
+			writeFailure(w, err)
+			return
+		}
+		writeBody(w, r, "application/json", jsonBody(v), v.Preview, k != "")
+	})
+}
+
+// search finds entries by their words: q, and type, lang, limit, offset
+// as for a list.
+func (s *server) search(w http.ResponseWriter, r *http.Request) {
+	if !onlyParams(w, r, "q", "type", "lang", "limit", "offset") {
+		return
+	}
+	params := r.URL.Query()
+	q := control.SearchQuery{Text: params.Get("q"), Type: params.Get("type"), Language: params.Get("lang")}
+	for k, dst := range map[string]*int{"limit": &q.Limit, "offset": &q.Offset} {
+		if v := params.Get(k); v != "" {
+			n, err := strconv.Atoi(v)
+			if err != nil || n < 0 {
+				writeError(w, http.StatusBadRequest, fmt.Sprintf("%s must be a whole number of 0 or more", k))
+				return
+			}
+			*dst = n
+		}
+	}
+	call(w, r, func(k string) {
+		v, err := s.svc.ContentSearch(r.Context(), r.PathValue("site"), k, q)
 		if err != nil {
 			writeFailure(w, err)
 			return

@@ -7,6 +7,7 @@ package control
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"net/netip"
 	"slices"
@@ -87,6 +88,9 @@ func New(ctx context.Context, cfg Config) (*Service, error) {
 	}
 	if err := s.initSignIn(ctx); err != nil {
 		return nil, err
+	}
+	if err := s.buildSearchIndex(ctx); err != nil {
+		return nil, fmt.Errorf("build the search index: %w", err)
 	}
 	return s, nil
 }

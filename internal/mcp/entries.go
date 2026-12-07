@@ -105,6 +105,7 @@ func needReason(reason string) error {
 }
 
 func addEntryTools(s *sdk.Server, svc *control.Service) {
+	addSearchTool(s, svc)
 	add(s, &sdk.Tool{
 		Name:        "list_entries",
 		Title:       "List entries",

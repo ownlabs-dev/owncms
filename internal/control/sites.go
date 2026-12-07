@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"regexp"
 	"slices"
 	"strings"
@@ -219,6 +220,12 @@ func (s *Service) UpdateSite(ctx context.Context, a Actor, ref string, c SiteCha
 	v, err := s.store.UpdateSite(ctx, next)
 	if err != nil {
 		return Site{}, storeError(err)
+	}
+	if !slices.Equal(v.Languages, cur.Languages) || v.DefaultLanguage != cur.DefaultLanguage {
+		// Entries are found per language: index them in the new ones.
+		if _, err := s.indexSite(ctx, v); err != nil {
+			slog.Error("could not index the entries of a site in its new languages", "site", v.Key, "err", err)
+		}
 	}
 	if len(changed) > 0 {
 		s.recordAbout(ctx, a, "site.update", store.TargetSite, v.ID, v.Name, strings.Join(changed, "; "))
