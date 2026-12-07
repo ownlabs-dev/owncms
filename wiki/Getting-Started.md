@@ -32,4 +32,5 @@ Open `/admin/` in the browser, enter the code, your e-mail address and a passwor
 
 ## Next
 
+- Set up backups before you put content in: [[Backups|Backups]].
 - Let an AI program work in OwnCMS: [[AI programs|AI-programs]].

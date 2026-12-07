@@ -3,7 +3,7 @@ type: Subsystem
 title: Media
 description: Images and files of a site, content in the data directory or on S3/SFTP storages with sealed keys, checked by their content, used by medium fields, delivered by the read API with variants.
 tags: [media, depot, uploads, images]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T21:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T09:00:00Z }
 sources:
   - id: media-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/control/media.go
@@ -74,8 +74,10 @@ removes `sites/<id>/` from every storage. A storage is only created or
 changed after `probeStorage` wrote, read and deleted a blob there, and can
 only be removed when it holds no media and is not current. Opened stores
 are cached by id and version (`storeCache`; SFTP keeps a connection) and
-closed when the service stops. The settings and their checks are adapted
-from OwnMail's backup targets. Only people signed in with a password who
+closed when the service stops. The settings, their checks and opening
+them are in `internal/target` (adapted from OwnMail's backup targets),
+shared with the places for [Backups](/subsystems/backups.md), which do not
+hold media on these storages. Only people signed in with a password who
 administer all sites manage storages (`needSession`): they hold
 credentials of other systems. Tests against MinIO and SFTP run with
 depot's test services (CONTRIBUTING.md).[^storages-go]

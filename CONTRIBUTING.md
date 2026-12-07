@@ -52,7 +52,7 @@ built from source the first time, the SFTP server runs in Docker):
 eval "$(bash "$(go env GOMODCACHE)"/github.com/ownlabs-dev/depot@v0.3.0/scripts/test-services.sh start)"
 curl --aws-sigv4 "aws:amz:$DEPOT_TEST_S3_REGION:s3" --user "$DEPOT_TEST_S3_ACCESS_KEY:$DEPOT_TEST_S3_SECRET_KEY" \
   -X PUT "$DEPOT_TEST_S3_ENDPOINT/$DEPOT_TEST_S3_BUCKET"    # the bucket, once
-go test ./internal/control -run TestStoragesOnServers -v
+go test ./internal/control -run 'TestStoragesOnServers|TestBackupsOnServers' -v
 ```
 
 ## Run it locally

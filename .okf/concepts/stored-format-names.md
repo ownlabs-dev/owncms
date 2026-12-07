@@ -43,6 +43,10 @@ sources:
 | `ocmw_` | prefix of webhook secrets | secret scanners |
 | `X-Owncms-Event`, `X-Owncms-Delivery`, `X-Owncms-Signature` (`t=<unix>,v1=<hex HMAC-SHA256 of "<t>.<body>">`) | headers of webhook deliveries | every receiver that checks them |
 | the webhook events (`entry.publish`, `entry.unpublish`, `entry.archive`, `entry.delete`, `entry.restore`, `test`) and the payload members (`id`, `event`, `at`, `site`, `entry` with `id`, `type`, `slug`, `title`, `published_at`) | webhook deliveries; the API and MCP tools of webhooks | every receiver and script that reads them |
+| `owncms:backup-target:<id>`, `owncms:backup:recovery-key` | purposes of the sealed secrets of a place for backups and of the recovery key | the places and the backups can no longer be opened |
+| `owncms:backup:command-line-recovery-key` | purpose of `backup-target.key` of `owncms backup` | the command line can no longer open its place |
+| the backup format: `config`, `objects/`, `snapshots/`, `locks/`, the `ownpanel-backup/v1/…` strings, the parts `owncms.db`, `owncms-db.jsonl`, `secret.key`, `media`, the dump format `owncms-database-dump` | places for backups ([Backup format](/concepts/backup-format.md)) | every backup made before; changes need a design review |
+| `backup-target.json` and its fields, `OWNCMS_BACKUP_*`, `backup-target.key`, `backup-cache/` | the command line's settings in the data directory | scripts and settings files |
 | `twofactor:<sesam user id>` | purpose of authenticator app secrets (sesam's) | two-factor sign-in stops working |
 | `_pending` after the session cookie's name; `two_factor_required`, `invalid_code`, `sign_in_expired` | the waiting sign-in and its error codes | the sign-in screen |
 | `token`, `user`, `site`, `storage` | `activity.target_kind`, and `target_kind` in the activity log's answer | entries no longer point to what they are about |
