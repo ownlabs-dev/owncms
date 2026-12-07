@@ -338,6 +338,23 @@ type activityRow struct {
 	TargetID   string
 }
 
+// updateSettingsRow is how OwnCMS updates itself: one row, id "updates"
+// (internal/control/updates.go). CheckOff: looking for new versions is
+// turned off. Method is "container", "hook", "manual" or "" (the
+// default). HookToken is sealed (panzerschrank, purpose
+// "owncms:update-hook-token"), base64. Last is the JSON of the last update
+// started with the deploy hook, Latest the JSON of the last answer of the
+// release list, kept across restarts.
+type updateSettingsRow struct {
+	ID        string
+	CheckOff  bool
+	Method    string
+	HookURL   string
+	HookToken string
+	Last      string
+	Latest    string
+}
+
 type repos struct {
 	users     *ablage.Repository[userRow]
 	tokens    *ablage.Repository[tokenRow]
@@ -357,6 +374,7 @@ type repos struct {
 	backupTargets *ablage.Repository[backupTargetRow]
 	backupRuns    *ablage.Repository[backupRunRow]
 	backupKeys    *ablage.Repository[backupKeyRow]
+	updates       *ablage.Repository[updateSettingsRow]
 }
 
 func newRepos(st ablage.Store) (repos, error) {
@@ -403,6 +421,8 @@ func newRepos(st ablage.Store) (repos, error) {
 	add(err)
 	r.backupKeys, err = ablage.NewRepository[backupKeyRow](st, "backup_keys")
 	add(err)
+	r.updates, err = ablage.NewRepository[updateSettingsRow](st, "update_settings")
+	add(err)
 	return r, errors.Join(errs...)
 }
 
@@ -427,6 +447,7 @@ func (r repos) with(tx ablage.Store) repos {
 		backupTargets: r.backupTargets.With(tx),
 		backupRuns:    r.backupRuns.With(tx),
 		backupKeys:    r.backupKeys.With(tx),
+		updates:       r.updates.With(tx),
 	}
 }
 

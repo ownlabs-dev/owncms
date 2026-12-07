@@ -31,6 +31,10 @@ RUN mkdir -p internal/webui && cd web && npm run build && \
 FROM --platform=$BUILDPLATFORM ${GO_IMAGE} AS build
 ARG TARGETOS TARGETARCH
 ARG VERSION=dev
+# Extra Go build tags. Only for end-to-end tests (e2etest lets the update
+# check and the update container use a fake release list and registry);
+# releases are built without.
+ARG GO_TAGS=
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
@@ -39,9 +43,9 @@ COPY --from=web /src/internal/webui/dist/ internal/webui/dist/
 # webui embeds the web interface; nodynamic keeps the WebP and AVIF
 # encoders from ever loading a system library.
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
-    echo "building owncms ${VERSION} for ${TARGETOS}/${TARGETARCH}" && \
+    echo "building owncms ${VERSION} for ${TARGETOS}/${TARGETARCH} ${GO_TAGS:+(extra tags: $GO_TAGS)}" && \
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
-        go build -trimpath -tags "webui nodynamic" -ldflags "-s -w -X main.version=${VERSION}" \
+        go build -trimpath -tags "webui nodynamic${GO_TAGS:+ $GO_TAGS}" -ldflags "-s -w -X main.version=${VERSION}" \
         -o /out/owncms ./cmd/owncms
 
 # --- runtime ------------------------------------------------------------------------
@@ -56,15 +60,19 @@ LABEL org.opencontainers.image.title="OwnCMS" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${REVISION}"
 
-# ca-certificates: storages on S3 and SFTP; tzdata: TZ.
+# ca-certificates: storages on S3 and SFTP, the release list; tzdata: TZ.
 # /data holds owncms.db (unless OWNCMS_DATABASE names Postgres),
 # secret.key, media/ and tmp/; it belongs to OwnCMS's user, mode 0700.
+# /updates is the volume OwnCMS shares with the update container
+# (docker-compose.yml): OwnCMS's user owns it, group root with setgid, so
+# the update container's root reaches it without any capability.
 COPY --from=build /out/owncms /usr/local/bin/owncms
 RUN set -e; \
     apk add --no-cache ca-certificates tzdata; \
     addgroup -S -g 10001 owncms; \
     adduser -S -D -H -u 10001 -G owncms -h /data -s /sbin/nologin owncms; \
-    mkdir -p /data; chown owncms:owncms /data; chmod 0700 /data
+    mkdir -p /data /updates; chown owncms:owncms /data; chmod 0700 /data; \
+    chown owncms:root /updates; chmod 2770 /updates
 
 ENV OWNCMS_DATA=/data
 VOLUME /data
@@ -73,7 +81,8 @@ VOLUME /data
 EXPOSE 8080
 USER 10001:10001
 # Checks the web listener (port from OWNCMS_LISTEN, default 8080).
-# start-interval: checked every 5 s while starting.
+# start-interval: checked every 5 s while starting, so an update knows
+# soon whether the new version runs.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --start-interval=5s --retries=3 \
     CMD wget -q -O /dev/null "http://127.0.0.1:$(l=${OWNCMS_LISTEN:-:8080}; echo ${l##*:})/api/setup" || exit 1
 ENTRYPOINT ["/usr/local/bin/owncms"]
