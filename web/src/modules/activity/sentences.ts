@@ -55,6 +55,40 @@ function describeStorage(detail: string): string {
   return capitalize(detail)
 }
 
+// The events a webhook sends, as the server names them ("entry.publish"), in words.
+const WEBHOOK_EVENTS: Record<string, string> = {
+  'entry.publish': 'published',
+  'entry.unpublish': 'unpublished',
+  'entry.archive': 'archived',
+  'entry.delete': 'deleted',
+  'entry.restore': 'restored',
+  test: 'test event',
+}
+
+function webhookEvents(list: string): string {
+  return list
+    .split(', ')
+    .map((e) => WEBHOOK_EVENTS[e] ?? e)
+    .join(', ')
+}
+
+// What the server writes about a webhook: "<host>; <events>" when it is added, "address <host>; events <events>;
+// turned on|off" for a change, the host when it is deleted, the event when one is sent again.
+function describeWebhook(action: string, detail: string): string {
+  if (action === 'webhook.redeliver') return capitalize(webhookEvents(detail))
+  if (action === 'webhook.delete') return `Called ${detail}`
+  return detail
+    .split('; ')
+    .map((part, i) => {
+      if (action === 'webhook.create' && i === 0) return `Calls ${part}`
+      if (action === 'webhook.create') return `When entries are ${webhookEvents(part)}`
+      if (part.startsWith('address ')) return `Now calls ${part.slice(8)}`
+      if (part.startsWith('events ')) return `When entries are ${webhookEvents(part.slice(7))}`
+      return capitalize(part)
+    })
+    .join(' · ')
+}
+
 export function describeDetail({ action, detail }: Pick<Activity, 'action' | 'detail'>): string {
   if (!detail) return ''
   switch (action) {
@@ -103,6 +137,11 @@ export function describeDetail({ action, detail }: Pick<Activity, 'action' | 'de
     case 'storage.create':
     case 'storage.update':
       return describeStorage(detail)
+    case 'webhook.create':
+    case 'webhook.update':
+    case 'webhook.delete':
+    case 'webhook.redeliver':
+      return describeWebhook(action, detail)
     case 'medium.upload': {
       // "<type>, <size>", such as "image/png, 820 KB".
       const [type, size] = detail.split(', ')
@@ -193,6 +232,18 @@ export function describeActivity({ actor, action, target }: Entry): string {
       return about(target, (t) => `${who} chose ${t} for new images and files`, `${who} chose where new images and files go`)
     case 'storage.delete':
       return about(target, (t) => `${who} removed the place ${t} for images and files`, `${who} removed a place for images and files`)
+    case 'webhook.create':
+      return about(target, (t) => `${who} added the webhook ${t}`, `${who} added a webhook`)
+    case 'webhook.update':
+      return about(target, (t) => `${who} changed the webhook ${t}`, `${who} changed a webhook`)
+    case 'webhook.delete':
+      return about(target, (t) => `${who} deleted the webhook ${t}`, `${who} deleted a webhook`)
+    case 'webhook.rotate':
+      return about(target, (t) => `${who} made a new secret for the webhook ${t}`, `${who} made a new secret for a webhook`)
+    case 'webhook.test':
+      return about(target, (t) => `${who} sent a test event to the webhook ${t}`, `${who} sent a test event to a webhook`)
+    case 'webhook.redeliver':
+      return about(target, (t) => `${who} sent an event to the webhook ${t} again`, `${who} sent an event to a webhook again`)
     case 'type.create':
       return about(target, (t) => `${who} added the content type ${t}`, `${who} added a content type`)
     case 'type.update':

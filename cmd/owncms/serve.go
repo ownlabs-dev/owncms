@@ -29,7 +29,7 @@ import (
 
 type serveFlags struct {
 	data, database, listen, trustedProxies, url string
-	insecureHTTP                                bool
+	insecureHTTP, webhooksAllowPrivate          bool
 	maxUploadMB                                 int
 }
 
@@ -42,6 +42,7 @@ func serveFlagSet(f *serveFlags) *flag.FlagSet {
 	fs.StringVar(&f.url, "url", "", "the address OwnCMS is reached at, such as https://cms.example.com, for the links in llms.txt and Markdown; empty takes it from each request")
 	fs.IntVar(&f.maxUploadMB, "max-upload", control.DefaultMaxUpload>>20, "the largest image or file that can be uploaded, in MB")
 	fs.BoolVar(&f.insecureHTTP, "insecure-http", false, "let the session cookie work over plain HTTP on any host name (only for test setups without HTTPS; localhost always works)")
+	fs.BoolVar(&f.webhooksAllowPrivate, "webhooks-allow-private", false, "let webhooks call addresses on this machine or the local network, also over plain http (only for trying webhooks out locally, never in production)")
 	return fs
 }
 
@@ -103,9 +104,12 @@ func runServe(args []string) error {
 	defer stop()
 
 	svc, err := control.New(ctx, control.Config{Store: st, Secrets: box, Version: version,
-		Media: media, TempDir: tmp, MaxUpload: int64(f.maxUploadMB) << 20})
+		Media: media, TempDir: tmp, MaxUpload: int64(f.maxUploadMB) << 20, WebhooksAllowPrivate: f.webhooksAllowPrivate})
 	if err != nil {
 		return err
+	}
+	if f.webhooksAllowPrivate {
+		slog.Warn("webhooks may call addresses on this machine and the local network (-webhooks-allow-private); only use this to try webhooks out")
 	}
 	if code := svc.SetupCode(); code != "" {
 		// The only way to the first admin: whoever can read this log runs

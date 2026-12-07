@@ -14,6 +14,7 @@ OwnCMS is a content management system built for AI programs first, in one Go pro
 - [[Media|Media]]: images and files, alternative texts, using them in entries
 - [[Reading content|Reading-Content]]: how your website reads the content, keys and previews
 - [[Search|Search]]: finding entries by their words, in the administration, for AI programs and websites
+- [[Webhooks|Webhooks]]: calling your website or build when entries are published, unpublished or deleted
 - [[Sites|Sites]]: sites, their languages, and people who work only on some sites
 - [[AI programs|AI-programs]]: connect an AI program with an access token
 - [[Reference|Reference]]: commands, flags, environment variables and the data directory

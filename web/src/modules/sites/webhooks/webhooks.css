@@ -1,0 +1,42 @@
+/* Addresses can be long. */
+.webhook-address,
+.page-header-text p {
+  overflow-wrap: anywhere;
+}
+
+.webhook-choices {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.webhook-choices > legend {
+  margin-bottom: 0.5rem;
+}
+
+/* The receiver's answer, as it came. */
+.webhook-answer {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.webhook-answer summary {
+  cursor: pointer;
+  color: var(--color-muted-foreground, inherit);
+}
+
+.webhook-answer pre {
+  margin: 0.5rem 0 0;
+  padding: 0.5rem 0.75rem;
+  max-height: 12rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8125rem;
+  border-radius: 0.375rem;
+  background: color-mix(in oklab, currentColor 6%, transparent);
+}

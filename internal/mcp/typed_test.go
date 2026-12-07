@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/ownlabs-dev/ablage/memstore"
+	"github.com/ownlabs-dev/panzerschrank"
 
 	"github.com/ownlabs-dev/owncms/internal/control"
 	"github.com/ownlabs-dev/owncms/internal/store"
@@ -29,7 +30,12 @@ func newFixture(t *testing.T) *fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	svc, err := control.New(ctx, control.Config{Store: st, Version: "test"})
+	box, err := panzerschrank.New(panzerschrank.GenerateKey())
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Webhooks may call the tests' own servers.
+	svc, err := control.New(ctx, control.Config{Store: st, Secrets: box, Version: "test", WebhooksAllowPrivate: true})
 	if err != nil {
 		t.Fatal(err)
 	}

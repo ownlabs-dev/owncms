@@ -39,6 +39,10 @@ type Config struct {
 	TempDir string
 	// MaxUpload is the largest file in bytes (0: DefaultMaxUpload).
 	MaxUpload int64
+	// WebhooksAllowPrivate lets webhooks call addresses that are not on
+	// the public internet (loopback, the local network) and plain http.
+	// Only for trying webhooks out locally and for tests.
+	WebhooksAllowPrivate bool
 }
 
 // Service owns every operation of OwnCMS.
@@ -59,6 +63,8 @@ type Service struct {
 	openStorage func(context.Context, StorageSettings, StorageSecrets) (openedStore, error)
 	now         func() time.Time
 	version     string
+	// hooks is the state of sending webhooks (webhooks.go).
+	hooks *hooks
 
 	// signin holds the setup code and the slots for password checks
 	// (auth.go); auth and pw are sesam and its password plugin, which keep
@@ -76,7 +82,8 @@ type Service struct {
 func New(ctx context.Context, cfg Config) (*Service, error) {
 	s := &Service{store: cfg.Store, secrets: cfg.Secrets, now: cfg.Now, version: cfg.Version,
 		media: cfg.Media, tempDir: cfg.TempDir, maxUpload: cfg.MaxUpload, fetchAddrOK: publicAddr, renders: newRenders(),
-		stores: &storeCache{open: map[string]cachedStore{}}, openStorage: openStorage}
+		stores: &storeCache{open: map[string]cachedStore{}}, openStorage: openStorage,
+		hooks: &hooks{wake: make(chan struct{}, 1), private: cfg.WebhooksAllowPrivate}}
 	if s.maxUpload <= 0 {
 		s.maxUpload = DefaultMaxUpload
 	}
@@ -98,11 +105,12 @@ func New(ctx context.Context, cfg Config) (*Service, error) {
 // Version is the version OwnCMS was built as.
 func (s *Service) Version() string { return s.version }
 
-// Run does the background work until ctx ends: removing ended sessions
-// and emptying the bin of entries.
+// Run does the background work until ctx ends: removing ended sessions,
+// emptying the bin of entries and sending webhooks.
 func (s *Service) Run(ctx context.Context) {
 	defer s.stores.close()
 	go s.runBinCleanup(ctx)
+	go s.runWebhooks(ctx)
 	s.runSessionCleanup(ctx)
 }
 

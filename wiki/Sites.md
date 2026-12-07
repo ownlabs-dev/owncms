@@ -41,3 +41,10 @@ Administrators make keys a website reads the site's content with: a read
 key for what is published (needed when the site is not public) and a
 preview key that also reads drafts. They are listed in the site's settings
 and can be revoked there. See [[Reading content|Reading-Content]].
+
+## Webhooks
+
+Administrators add addresses that OwnCMS calls when entries of the site
+are published, unpublished, archived, deleted or restored, for example to
+rebuild a static website. They are listed in the site's settings with
+their last deliveries. See [[Webhooks|Webhooks]].
