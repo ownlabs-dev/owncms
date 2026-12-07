@@ -24,6 +24,7 @@ import (
 	"github.com/ownlabs-dev/owncms/internal/control"
 	"github.com/ownlabs-dev/owncms/internal/mcp"
 	"github.com/ownlabs-dev/owncms/internal/timeouts"
+	"github.com/ownlabs-dev/owncms/internal/updates"
 	"github.com/ownlabs-dev/owncms/internal/webui"
 )
 
@@ -31,6 +32,8 @@ type serveFlags struct {
 	data, database, listen, trustedProxies, url string
 	insecureHTTP, webhooksAllowPrivate          bool
 	maxUploadMB                                 int
+	updatesDir                                  string
+	updateCheck                                 bool
 }
 
 func serveFlagSet(f *serveFlags) *flag.FlagSet {
@@ -43,6 +46,8 @@ func serveFlagSet(f *serveFlags) *flag.FlagSet {
 	fs.IntVar(&f.maxUploadMB, "max-upload", control.DefaultMaxUpload>>20, "the largest image or file that can be uploaded, in MB")
 	fs.BoolVar(&f.insecureHTTP, "insecure-http", false, "let the session cookie work over plain HTTP on any host name (only for test setups without HTTPS; localhost always works)")
 	fs.BoolVar(&f.webhooksAllowPrivate, "webhooks-allow-private", false, "let webhooks call addresses on this machine or the local network, also over plain http (only for trying webhooks out locally, never in production)")
+	fs.StringVar(&f.updatesDir, "updates-dir", "", "volume shared with the update container (owncms updater), which then updates OwnCMS when an admin asks; empty for none")
+	fs.BoolVar(&f.updateCheck, "update-check", true, "look for new versions every 6 hours (asks the list of releases; nothing about this server is sent); false turns it off for good")
 	return fs
 }
 
@@ -104,7 +109,8 @@ func runServe(args []string) error {
 	defer stop()
 
 	svc, err := control.New(ctx, control.Config{Store: st, Secrets: box, Version: version,
-		Media: media, TempDir: tmp, MaxUpload: int64(f.maxUploadMB) << 20, WebhooksAllowPrivate: f.webhooksAllowPrivate, DataDir: data})
+		Media: media, TempDir: tmp, MaxUpload: int64(f.maxUploadMB) << 20, WebhooksAllowPrivate: f.webhooksAllowPrivate, DataDir: data,
+		Releases: updates.NewClient(), UpdatesDir: f.updatesDir, UpdateCheckOff: !f.updateCheck})
 	if err != nil {
 		return err
 	}

@@ -2,12 +2,16 @@
 
 OwnCMS runs on any server with Docker and the Compose plugin. The
 [`docker-compose.yml`](https://github.com/ownlabs-dev/owncms/blob/main/docker-compose.yml)
-at the root of the repository starts two containers:
+at the root of the repository starts three containers:
 
 - **`owncms`**: OwnCMS itself. Its web interface, the APIs and the endpoint
   for AI programs (port 8080, plain HTTP) are reachable only from Caddy.
 - **`caddy`**: serves OwnCMS over HTTPS on port 443 under your name, with a
   certificate from Let's Encrypt, and redirects port 80 to it.
+- **`updater`**: updates OwnCMS when an administrator clicks "Update now"
+  (see [[Updates|Updates]]). It has the Docker socket and can control
+  Docker on the server; remove it (and `OWNCMS_UPDATES_DIR`) to update by
+  hand.
 
 The image is `ghcr.io/ownlabs-dev/owncms` for `linux/amd64` and
 `linux/arm64`: `X.Y.Z`, `X.Y`, `X` and `latest` are releases, `edge`
@@ -126,8 +130,10 @@ With ports 80 and 443 taken, set `HTTP_PORT` and `HTTPS_PORT` and open
 
   (Compose puts the project name in front of volume names; the file sets
   the project name `owncms`, so the volume is `owncms_owncms-data`.)
-- Updating by hand: `docker compose pull && docker compose up -d`. OwnCMS
-  stops cleanly within the 40 s the file allows.
+- Updating: Updates → **Update now** (the update container replaces
+  OwnCMS and goes back if the new version does not start), or by hand
+  `docker compose pull && docker compose up -d`. See [[Updates|Updates]].
+  OwnCMS stops cleanly within the 40 s the file allows.
 - Lost the admin password:
   `docker compose exec owncms owncms admin reset-password you@example.com`.
 

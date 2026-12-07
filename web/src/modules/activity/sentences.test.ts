@@ -30,6 +30,8 @@ describe('describeActivity', () => {
     ['backup.run', 'Storage box', 'anna backed up to Storage box'],
     ['backup.recovery_key_shown', 'recovery key', 'anna looked at the recovery key of the backups'],
     ['backup.recovery_key_confirmed', 'recovery key', 'anna confirmed that the recovery key of the backups is kept safe'],
+    ['update.start', '0.2.0', 'anna started the update to version 0.2.0'],
+    ['update.settings', '', 'anna changed how OwnCMS updates'],
     ['user.password', 'anna@example.com', 'anna changed their password'],
     ['user.password-reset', 'max@example.com', 'A new password was set for max@example.com'],
     ['type.create', 'Blog / Blog post', 'anna added the content type Blog / Blog post'],
@@ -90,6 +92,15 @@ describe('describeDetail', () => {
     ['backup.recovery_key_shown', 'shown; nobody confirmed yet that it is kept safe', ''],
     ['medium.upload', 'application/pdf, 3.4 MB', 'PDF document · 3.4 MB'],
     ['user.password-reset', 'on the command line', 'On the server itself'],
+    ['update.start', 'from 0.1.0 with the update container', 'From version 0.1.0 · on this server by itself'],
+    ['update.start', 'from 0.1.0 with the deploy hook', 'From version 0.1.0 · through the hosting platform'],
+    ['update.settings', 'does not look for new versions', 'No longer looks for new versions'],
+    [
+      'update.settings',
+      'deploy hook https://coolify.example.com; deploy hook token changed; updates with the deploy hook',
+      'Calls https://coolify.example.com · New token for the hosting platform · Updates through the hosting platform',
+    ],
+    ['update.settings', 'deploy hook removed; deploy hook token removed', 'Address of the hosting platform removed · Token for the hosting platform removed'],
     ['unknown.action', 'raw', 'raw'],
   ])('%s %s', (action, detail, want) => {
     expect(describeDetail({ action, detail })).toBe(want)

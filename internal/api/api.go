@@ -102,6 +102,7 @@ var routeGroups = []func(*Server, *http.ServeMux){
 	(*Server).storageRoutes,
 	(*Server).webhookRoutes,
 	(*Server).backupRoutes,
+	(*Server).updateRoutes,
 }
 
 // Handler returns the API routes (everything below /api/).

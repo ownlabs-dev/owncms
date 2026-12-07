@@ -9,6 +9,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"net/netip"
 	"slices"
 	"time"
@@ -20,6 +21,7 @@ import (
 	"github.com/ownlabs-dev/sesam/v2/plugins/twofactor"
 
 	"github.com/ownlabs-dev/owncms/internal/store"
+	"github.com/ownlabs-dev/owncms/internal/updates"
 )
 
 // Config is what New needs.
@@ -46,6 +48,15 @@ type Config struct {
 	// DataDir is the data directory that backups hold ("": backups cannot
 	// run, only be set up; tests).
 	DataDir string
+	// Releases looks up OwnCMS's releases (updates.NewClient()); nil
+	// never looks (tests, the command line).
+	Releases updates.Source
+	// UpdatesDir is the volume shared with the update container
+	// (-updates-dir); "" means there is none.
+	UpdatesDir string
+	// UpdateCheckOff turns looking for new versions off for good
+	// (-update-check=false).
+	UpdateCheckOff bool
 }
 
 // Service owns every operation of OwnCMS.
@@ -82,6 +93,14 @@ type Service struct {
 	// when twoFactorSetupOff (no secret key, the command line).
 	tf                *twofactor.Plugin
 	twoFactorSetupOff bool
+
+	// releases, updatesDir, updateCheckOff, updates and deployHookClient:
+	// updates.go.
+	releases         updates.Source
+	updatesDir       string
+	updateCheckOff   bool
+	updates          updateState
+	deployHookClient *http.Client
 }
 
 // New returns a Service.
@@ -89,8 +108,9 @@ func New(ctx context.Context, cfg Config) (*Service, error) {
 	s := &Service{store: cfg.Store, secrets: cfg.Secrets, now: cfg.Now, version: cfg.Version,
 		media: cfg.Media, tempDir: cfg.TempDir, maxUpload: cfg.MaxUpload, fetchAddrOK: publicAddr, renders: newRenders(),
 		stores: &storeCache{open: map[string]cachedStore{}}, openStorage: openStorage,
-		hooks:   &hooks{wake: make(chan struct{}, 1), private: cfg.WebhooksAllowPrivate},
-		backups: newBackups(cfg.DataDir)}
+		hooks:    &hooks{wake: make(chan struct{}, 1), private: cfg.WebhooksAllowPrivate},
+		backups:  newBackups(cfg.DataDir),
+		releases: cfg.Releases, updatesDir: cfg.UpdatesDir, updateCheckOff: cfg.UpdateCheckOff, deployHookClient: newDeployHookClient()}
 	if s.maxUpload <= 0 {
 		s.maxUpload = DefaultMaxUpload
 	}
@@ -113,11 +133,13 @@ func New(ctx context.Context, cfg Config) (*Service, error) {
 func (s *Service) Version() string { return s.version }
 
 // Run does the background work until ctx ends: removing ended sessions,
-// emptying the bin of entries, sending webhooks and the backups that are due.
+// emptying the bin of entries, sending webhooks, the backups that are due
+// and looking for new versions.
 func (s *Service) Run(ctx context.Context) {
 	defer s.stores.close()
 	go s.runBinCleanup(ctx)
 	go s.runWebhooks(ctx)
+	go s.runUpdateChecks(ctx)
 	backupsDone := make(chan struct{})
 	go func() {
 		defer close(backupsDone)

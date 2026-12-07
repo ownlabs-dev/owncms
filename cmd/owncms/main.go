@@ -7,6 +7,7 @@
 //	owncms admin reset-password <email>  set a new password for a person
 //	owncms backup <command>              back up to a place (init, run, list, prune, check, forget)
 //	owncms restore                       restore a whole instance from a backup
+//	owncms updater                       the update container (Docker)
 package main
 
 import (
@@ -27,6 +28,8 @@ const usage = `usage:
   owncms backup init|run|list|prune|check|forget [flags]
                                               back up to a place set up in a file
   owncms restore -list|-snapshot ID [flags]   restore a whole instance from a backup
+  owncms updater [flags]                      the update container: replaces OwnCMS's container with a
+                                              new release when an admin asks, and goes back if it fails
 
 Run "owncms <command> -h" for the flags of a command. Every flag can also
 be set in the environment as OWNCMS_<NAME> (for example OWNCMS_DATA=/data,
@@ -58,6 +61,8 @@ func run(args []string, stdout, stderr io.Writer) error {
 		return runBackup(args[1:], stdout, stderr)
 	case "restore":
 		return runRestore(args[1:], os.Stdin, stdout, stderr)
+	case "updater":
+		return runUpdater(args[1:])
 	case "help", "-h", "-help", "--help":
 		fmt.Fprint(stdout, usage)
 		return nil

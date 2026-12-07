@@ -7,6 +7,7 @@ export const AREA = {
   sites: 'Sites',
   storage: 'Storage',
   tokens: 'Access tokens',
+  updates: 'Updates',
 } as const
 
 // What the header buttons of the lists say. "Add …" creates something.

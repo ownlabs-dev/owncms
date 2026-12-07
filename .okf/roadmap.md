@@ -3,7 +3,7 @@ type: Roadmap
 title: Roadmap of version 1
 description: The parts of version 1 in the order they are built, and what comes after.
 tags: [roadmap, planning]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T09:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T12:00:00Z }
 status: draft
 stale_after: 2027-02-01
 ---
@@ -21,7 +21,7 @@ Each step is one or more pull requests and updates this list. Version 1 is the m
 | 5 | Media on depot | done | [#11](https://github.com/ownlabs-dev/owncms/issues/11), [#32](https://github.com/ownlabs-dev/owncms/issues/32) |
 | 6 | Full-text search: FTS5 on SQLite, tsvector on Postgres | done | [#12](https://github.com/ownlabs-dev/owncms/issues/12) |
 | 7 | Webhooks on publish, unpublish and delete | done | [#13](https://github.com/ownlabs-dev/owncms/issues/13) |
-| 8 | Docker image, compose file, backups and updates as in OwnMail | backups (#15) and the image, compose file and releases (#14) done; updates next | [#14](https://github.com/ownlabs-dev/owncms/issues/14), [#15](https://github.com/ownlabs-dev/owncms/issues/15), [#16](https://github.com/ownlabs-dev/owncms/issues/16) |
+| 8 | Docker image, compose file, backups and updates as in OwnMail | done | [#14](https://github.com/ownlabs-dev/owncms/issues/14), [#15](https://github.com/ownlabs-dev/owncms/issues/15), [#16](https://github.com/ownlabs-dev/owncms/issues/16) |
 
 # After version 1
 

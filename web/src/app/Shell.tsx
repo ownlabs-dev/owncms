@@ -9,6 +9,7 @@ import { useSession } from '../shared/session/index.ts'
 import { EmptyState, MenuIcon } from '../shared/ui/index.ts'
 import { Brand } from './Brand.tsx'
 import { ChangePasswordDialog } from './ChangePasswordDialog.tsx'
+import { UpdateNotice } from './UpdateNotice.tsx'
 import { lazyPage } from './lazyPage.ts'
 import { moduleFor, modulesFor, navRows } from './modules.ts'
 import { ModulePage, PageFrame } from './ModulePage.tsx'
@@ -157,7 +158,10 @@ export function Shell() {
         </div>
       )}
       <main className="shell-main" ref={mainRef} tabIndex={-1} aria-label={pageTitle ?? undefined}>
-        <div className="shell-content">{content}</div>
+        <div className="shell-content">
+          {user.role === 'admin' && user.all_sites ? <UpdateNotice onUpdatesPage={segments[0] === 'updates'} /> : null}
+          {content}
+        </div>
       </main>
       <ChangePasswordDialog open={changingPassword} onOpenChange={setChangingPassword} />
     </div>
