@@ -197,6 +197,26 @@ type storageRow struct {
 	UpdatedBy string
 }
 
+// searchDocRow is what search finds an entry by in one language, for its
+// draft (Published false) or its published values: Title and Body are the
+// words of its title and of its other text, as SearchTerms makes them
+// (lowercase, without accents, separated by spaces). Only entries that
+// are neither archived nor in the bin have rows. Num is a random number
+// that is unique, the key of the row in SQLite's full-text index. On
+// Postgres the table has a column of its own besides these, doc, the
+// tsvector of Title and Body (see search.go). Rows go with their entry.
+type searchDocRow struct {
+	ID        string
+	EntryID   string `db:",ref=entries,cascade,index"`
+	SiteID    string `db:",index"`
+	TypeID    string
+	Lang      string
+	Published bool
+	Title     string
+	Body      string
+	Num       int64 `db:",unique"`
+}
+
 // activityRow: Seq numbers the entries in the order they were written.
 // TargetKind and TargetID name the thing the entry is about by its id (see
 // the Target… kinds in activity.go); entries written before they existed,
@@ -225,6 +245,7 @@ type repos struct {
 	keys      *ablage.Repository[contentKeyRow]
 	media     *ablage.Repository[mediumRow]
 	storages  *ablage.Repository[storageRow]
+	search    *ablage.Repository[searchDocRow]
 }
 
 func newRepos(st ablage.Store) (repos, error) {
@@ -258,6 +279,8 @@ func newRepos(st ablage.Store) (repos, error) {
 	add(err)
 	r.storages, err = ablage.NewRepository[storageRow](st, "storages")
 	add(err)
+	r.search, err = ablage.NewRepository[searchDocRow](st, "search_docs")
+	add(err)
 	return r, errors.Join(errs...)
 }
 
@@ -275,6 +298,7 @@ func (r repos) with(tx ablage.Store) repos {
 		keys:      r.keys.With(tx),
 		media:     r.media.With(tx),
 		storages:  r.storages.With(tx),
+		search:    r.search.With(tx),
 	}
 }
 

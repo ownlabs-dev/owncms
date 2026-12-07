@@ -3,7 +3,7 @@ type: Subsystem
 title: Read API for websites
 description: internal/content at /content/<site>/, published content as JSON, Markdown per entry and llms.txt, read keys and preview keys, ETags.
 tags: [read-api, delivery, headless]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T17:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T08:00:00Z }
 sources:
   - id: content-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/content/content.go
@@ -55,7 +55,9 @@ already does — and are kept when their maker leaves.[^contentkeys-go]
 `internal/content` only parses parameters (unknown ones are refused),
 calls `control.Content*` and encodes. Lists filter by field values in Go
 after paging through the entries (values are JSON), so filters are bounded
-to content types with 10,000 entries; search (#12) is the way for more.
+to content types with 10,000 entries; `/content/<site>/search` (see
+[Search](/subsystems/search.md)) is the way for more: it takes `q`, `type`,
+`lang`, `limit`, `offset` and caches like a list.
 Markdown puts short values in a front matter (JSON values, which are valid
 YAML), long ones in the body under the field's label, references as links
 to their Markdown and blocks as sections.[^markdown-go]

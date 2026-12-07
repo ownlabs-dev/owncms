@@ -370,6 +370,7 @@ func (s *Service) CreateEntry(ctx context.Context, a Actor, siteRef, typeKey str
 		action = "entry.create-publish"
 	}
 	base := e.Slug
+	e = withSearch(site, t.Schema, e)
 	var created store.Entry
 	for i := 2; ; i++ {
 		created, err = s.store.CreateEntry(ctx, e, change(a, site, action, reason))
@@ -481,7 +482,7 @@ func (s *Service) UpdateEntry(ctx context.Context, a Actor, siteRef, ref string,
 		}
 	}
 	e.UpdatedBy = a.label()
-	saved, err := s.store.UpdateEntry(ctx, e, change(a, site, "entry.update", reason))
+	saved, err := s.store.UpdateEntry(ctx, withSearch(site, t.Schema, e), change(a, site, "entry.update", reason))
 	if err != nil {
 		return Entry{}, storeError(err)
 	}
@@ -515,7 +516,7 @@ func (s *Service) setEntry(ctx context.Context, a Actor, siteRef, ref string, ve
 		return Entry{}, err
 	}
 	e.UpdatedBy = a.label()
-	saved, err := s.store.UpdateEntry(ctx, e, change(a, site, action, reason))
+	saved, err := s.store.UpdateEntry(ctx, withSearch(site, t.Schema, e), change(a, site, action, reason))
 	if err != nil {
 		return Entry{}, storeError(err)
 	}
@@ -611,7 +612,7 @@ func (s *Service) RestoreEntry(ctx context.Context, a Actor, siteRef, id string)
 	if e.DeletedAt == nil {
 		return Entry{}, errorf(Conflict, "the entry is not in the bin")
 	}
-	if err := s.store.RestoreEntry(ctx, e.ID, e.Slug, change(a, site, "entry.restore", "")); err != nil {
+	if err := s.store.RestoreEntry(ctx, withSearch(site, t.Schema, e), change(a, site, "entry.restore", "")); err != nil {
 		return Entry{}, storeError(err)
 	}
 	restored, err := s.store.Entry(ctx, site.ID, e.ID)

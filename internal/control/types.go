@@ -199,6 +199,9 @@ func (s *Service) CreateContentType(ctx context.Context, a Actor, siteRef string
 	if key == "media" {
 		return ContentType{}, errorf(Invalid, "the key \"media\" is taken by the site's images and files; choose another one")
 	}
+	if key == "search" {
+		return ContentType{}, errorf(Invalid, "the key \"search\" is taken by the search of the site's content; choose another one")
+	}
 	name, err := shortName(n.Name, "content type")
 	if err != nil {
 		return ContentType{}, err
@@ -283,7 +286,27 @@ func (s *Service) UpdateContentType(ctx context.Context, a Actor, siteRef, key s
 			changed = append(changed, fmt.Sprintf("values removed from %d %s", len(fitted), plural(len(fitted), "entry", "entries")))
 		}
 	}
-	t, err := s.store.UpdateContentTypeAndEntries(ctx, next, fitted,
+	var reindex []store.Entry
+	if next.Schema != cur.Schema {
+		// The new fields decide what entries are found by.
+		nt, err := typeView(site, next)
+		if err != nil {
+			return ContentType{}, err
+		}
+		all, err := s.store.AllEntries(ctx, next.ID)
+		if err != nil {
+			return ContentType{}, storeError(err)
+		}
+		for i := range fitted {
+			fitted[i] = withSearch(site, nt.Schema, fitted[i])
+		}
+		for _, e := range all {
+			if e.DeletedAt == nil && !e.Archived && !slices.ContainsFunc(fitted, func(f store.Entry) bool { return f.ID == e.ID }) {
+				reindex = append(reindex, withSearch(site, nt.Schema, e))
+			}
+		}
+	}
+	t, err := s.store.UpdateContentTypeAndEntries(ctx, next, fitted, reindex,
 		change(a, site, "fit", fmt.Sprintf("the fields of %s changed", next.Name)))
 	if err != nil {
 		return ContentType{}, storeError(err)

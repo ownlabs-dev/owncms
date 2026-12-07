@@ -27,6 +27,11 @@ type Entry struct {
 	UpdatedBy   string
 	// DeletedAt is set while the entry is in the bin.
 	DeletedAt *time.Time
+	// Search is the text the entry is found by (not stored with the
+	// entry): internal/control sets it on every write, and the store
+	// replaces the entry's search documents with it in the same
+	// transaction.
+	Search []SearchDoc
 }
 
 var (
@@ -75,6 +80,9 @@ func (s *Store) CreateEntry(ctx context.Context, e Entry, c Change) (Entry, erro
 				return errTypeNotFound
 			}
 			return dup(err, slugTaken(e.Slug))
+		}
+		if err := s.writeSearch(ctx, r, row, e.Search); err != nil {
+			return err
 		}
 		return s.addRevision(ctx, r, row, c)
 	})
@@ -221,6 +229,9 @@ func (s *Store) UpdateEntry(ctx context.Context, e Entry, c Change) (Entry, erro
 			return missing(dup(err, slugTaken(e.Slug)), errEntryNotFound)
 		}
 		out = row
+		if err := s.writeSearch(ctx, r, row, e.Search); err != nil {
+			return err
+		}
 		return s.addRevision(ctx, r, row, c)
 	})
 	if err != nil {
@@ -239,20 +250,26 @@ func (s *Store) DeleteEntry(ctx context.Context, id string, c Change) error {
 		if _, err := r.entries.DeleteWhere(ctx, ablage.Eq("id", id)); err != nil {
 			return err
 		}
+		if _, err := r.search.DeleteWhere(ctx, ablage.Eq("entry_id", id)); err != nil {
+			return err
+		}
 		return s.addRevision(ctx, r, row, c)
 	})
 }
 
-// RestoreEntry takes an entry out of the bin and records it; it fails if
-// another entry took its slug meanwhile.
-func (s *Store) RestoreEntry(ctx context.Context, id string, slug string, c Change) error {
+// RestoreEntry takes entry e out of the bin and records it, findable again
+// by e.Search; it fails if another entry took its slug meanwhile.
+func (s *Store) RestoreEntry(ctx context.Context, e Entry, c Change) error {
 	return s.tx(ctx, func(r repos) error {
-		if err := r.entries.Restore(ctx, id); err != nil {
-			return missing(dup(err, slugTaken(slug)), errEntryNotFound)
+		if err := r.entries.Restore(ctx, e.ID); err != nil {
+			return missing(dup(err, slugTaken(e.Slug)), errEntryNotFound)
 		}
-		row, err := r.entries.Get(ctx, id)
+		row, err := r.entries.Get(ctx, e.ID)
 		if err != nil {
 			return missing(err, errEntryNotFound)
+		}
+		if err := s.writeSearch(ctx, r, row, e.Search); err != nil {
+			return err
 		}
 		return s.addRevision(ctx, r, row, c)
 	})

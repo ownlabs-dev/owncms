@@ -314,7 +314,7 @@ func (s *Service) RevertEntry(ctx context.Context, a Actor, siteRef, ref string,
 		e.Version = version
 	}
 	e.UpdatedBy = a.label()
-	saved, err := s.store.UpdateEntry(ctx, e, change(a, site, "entry.revert", reason))
+	saved, err := s.store.UpdateEntry(ctx, withSearch(site, t.Schema, e), change(a, site, "entry.revert", reason))
 	if err != nil {
 		return Entry{}, storeError(err)
 	}

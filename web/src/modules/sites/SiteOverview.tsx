@@ -8,6 +8,7 @@ import { useSession } from '../../shared/session/index.ts'
 import { EmptyState, ErrorState, LoadingState, PageHeader, Section, StatusBadge } from '../../shared/ui/index.ts'
 import { entriesKey, listEntries, listTypes, typesKey } from './content/api.ts'
 import { describeBy, STATUS } from './content/entries.ts'
+import { SearchForm } from './content/SearchPage.tsx'
 import type { ContentType } from './content/types.ts'
 import { languageName, siteHref } from './rules.ts'
 import type { Site } from './types.ts'
@@ -154,6 +155,7 @@ export function SiteOverview({ siteKey, missingPage = false }: { siteKey: string
         }
         actions={user.role === 'admin' ? <a href={siteHref(site.key, 'settings')}>Settings</a> : null}
       />
+      <SearchForm site={site} />
       <Content site={site} admin={user.role === 'admin'} />
     </>
   )

@@ -21,6 +21,18 @@ func (s *Server) entryRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/sites/{site}/entries/{ref}/archive", s.archiveEntry)
 	mux.HandleFunc("POST /api/sites/{site}/entries/{ref}/unarchive", s.unarchiveEntry)
 	mux.HandleFunc("POST /api/sites/{site}/entries/{ref}/restore", s.restoreEntry)
+	mux.HandleFunc("GET /api/sites/{site}/search", s.searchEntries)
+}
+
+// searchEntries: ?q= (the words), ?type=, ?lang=, ?status= (empty or
+// draft: the drafts; published), ?limit=, ?offset=.
+func (s *Server) searchEntries(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	limit, _ := strconv.Atoi(q.Get("limit"))
+	offset, _ := strconv.Atoi(q.Get("offset"))
+	v, err := s.Control.Search(r.Context(), actorOf(r), r.PathValue("site"), control.SearchQuery{Text: q.Get("q"),
+		Type: q.Get("type"), Language: q.Get("lang"), Status: q.Get("status"), Limit: limit, Offset: offset})
+	answer(w, http.StatusOK, v, err)
 }
 
 // listEntries: ?status= (empty, published, archived, deleted), ?limit=,

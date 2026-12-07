@@ -78,6 +78,21 @@ export type Entry = {
 
 export type EntryList = { entries: Entry[]; total: number }
 
+// An entry found by a search (internal/control/search.go): its title in the language it was found in, and
+// the part of its text with the first match.
+export type SearchResult = {
+  id: string
+  type: string
+  slug: string
+  title: string
+  language: string
+  snippet: string
+  status: EntryStatus
+  rank: number
+}
+
+export type SearchResults = { results: SearchResult[]; total: number }
+
 export type Revision = {
   number: number
   action: string

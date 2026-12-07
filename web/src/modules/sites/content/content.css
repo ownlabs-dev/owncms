@@ -416,3 +416,36 @@
     flex: 1 1 100%;
   }
 }
+
+/* Searching a site's entries (SearchPage.tsx). */
+
+.search-form {
+  display: flex;
+  max-width: 36rem;
+  margin-bottom: 1.5rem;
+  gap: calc(var(--ui-spacing) * 2);
+}
+
+.search-form [data-slot='input'] {
+  flex: 1;
+  min-width: 0;
+}
+
+.search-snippet {
+  margin: 0;
+  color: var(--ui-muted-foreground);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.search-snippet mark,
+.search-results .record-title mark {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ui-primary) 25%, transparent);
+  color: var(--ui-foreground);
+  font-weight: 600;
+}
+
+.search-results .record-title mark {
+  color: inherit;
+}

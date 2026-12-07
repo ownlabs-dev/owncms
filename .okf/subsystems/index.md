@@ -5,5 +5,6 @@
 * [Schemas of content types](schema.md) - internal/schema, the fields of a content type, checking schemas and entry values, and the JSON Schema for AI programs; no database.
 * [Endpoint for AI programs](mcp.md) - The MCP endpoint at /api/mcp, stateless, access tokens only, tools on top of internal/control.
 * [Media](media.md) - Images and files of a site, content in the data directory or on S3/SFTP storages with sealed keys, checked by their content, used by medium fields, delivered by the read API with variants.
+* [Search](search.md) - Full-text search over entries, per language and for drafts and published values apart, kept in search_docs in the entry's transaction; FTS5 on SQLite, a tsvector with a GIN index on Postgres, Go in the memory store.
 * [Read API for websites](read-api.md) - internal/content at /content/<site>/, published content as JSON, Markdown per entry and llms.txt, read keys and preview keys, ETags.
 * [Web interface](web-ui.md) - The administration at /admin/, a React app embedded in the binary with the build tag webui.

@@ -2,7 +2,7 @@
 
 A content type is a kind of content of a site: a page, a blog post, a product, a team member. It has **fields**, and every entry of the type fills them. Administrators of a site define its content types; editors and AI programs write entries of them.
 
-Each content type has a **key** (lowercase letters, digits and underscores, e.g. `blog_post`) that never changes, a name, a description and its fields. The key `media` is taken by the site's images and files. AI programs get tools per content type named after the site's and the type's keys (`create_firmenblog_blog_post`, see [[AI programs|AI-programs]]), so renaming the type never breaks them.
+Each content type has a **key** (lowercase letters, digits and underscores, e.g. `blog_post`) that never changes, a name, a description and its fields. The keys `media` and `search` are taken by the site's images and files and its search. AI programs get tools per content type named after the site's and the type's keys (`create_firmenblog_blog_post`, see [[AI programs|AI-programs]]), so renaming the type never breaks them.
 
 ## In the administration
 

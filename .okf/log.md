@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-07
+* **Creation**: full-text search (#12) — table `search_docs` written in the entry's transaction, FTS5 through triggers on SQLite, a generated `tsvector` with a GIN index on Postgres, Go in the memory store; the same words everywhere (`store.SearchTerms`), prefixes, title matches first; drafts and published values apart, archived entries and the bin never; the index built at start when empty; `GET /api/sites/{site}/search`, `/content/<site>/search` (`q`, `type`), the MCP tool `search`, a Search page in the web interface; the type key `search` reserved; step 6 of the roadmap done — [Search](/subsystems/search.md), [Native search per database](/decisions/native-search.md), [Stored-format names](/concepts/stored-format-names.md), [Roadmap](/roadmap.md).
 * **Update**: the activity log points only to what still exists (#17) — `activity.target_kind` and `target_id` for access tokens, people, sites and storages; `Activities` answers `target_kind` only while the thing exists (and a token only to its owner), checked per kind for the page of entries; older entries link nowhere — [Control](/subsystems/control.md), [Stored-format names](/concepts/stored-format-names.md).
 
 ## 2026-12-04

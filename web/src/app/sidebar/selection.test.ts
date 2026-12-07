@@ -16,9 +16,9 @@ describe('selectTile', () => {
 
 describe('siteRows', () => {
   it('lists the settings only for administrators and marks the open page', () => {
-    expect(siteRows('blog', false).map((row) => row.label)).toEqual(['Overview', 'Images and files'])
+    expect(siteRows('blog', false).map((row) => row.label)).toEqual(['Overview', 'Search', 'Images and files'])
     const rows = siteRows('blog', true)
-    expect(rows.map((row) => row.href)).toEqual(['#/sites/blog', '#/sites/blog/media', '#/sites/blog/types', '#/sites/blog/settings'])
+    expect(rows.map((row) => row.href)).toEqual(['#/sites/blog', '#/sites/blog/search', '#/sites/blog/media', '#/sites/blog/types', '#/sites/blog/settings'])
     expect(currentRow(rows, parseRoute('#/sites/blog/media/abc'))).toBe('site:blog:media')
     expect(currentRow(rows, parseRoute('#/sites/blog'))).toBe('site:blog:overview')
     expect(currentRow(rows, parseRoute('#/sites/blog/settings'))).toBe('site:blog:settings')
@@ -27,7 +27,7 @@ describe('siteRows', () => {
 
   it('lists a row per content type, current on its entries and their pages', () => {
     const rows = siteRows('blog', false, [{ key: 'post', name: 'Blog post' }])
-    expect(rows.map((row) => row.label)).toEqual(['Overview', 'Blog post', 'Images and files'])
+    expect(rows.map((row) => row.label)).toEqual(['Overview', 'Search', 'Blog post', 'Images and files'])
     expect(currentRow(rows, parseRoute('#/sites/blog/content/post'))).toBe('site:blog:content:post')
     expect(currentRow(rows, parseRoute('#/sites/blog/content/post/abc/history'))).toBe('site:blog:content:post')
     const admin = siteRows('blog', true, [{ key: 'post', name: 'Blog post' }])
