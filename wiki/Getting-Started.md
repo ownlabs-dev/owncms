@@ -4,7 +4,15 @@ OwnCMS is one program with its web interface built in. It keeps its data in SQLi
 
 ## Run it
 
-There is no release yet; build it from source. You need Go (the version in `go.mod`) and Node.js.
+On a server, run it with Docker: the compose file starts OwnCMS with Caddy in front for HTTPS, with SQLite or Postgres ([[Docker|Docker]]). Without containers, run the binary as a systemd service ([[systemd|systemd]]). Which image or version to run: [[Releases|Releases]].
+
+```sh
+printf 'OWNCMS_DOMAIN=cms.example.com\nOWNCMS_ACME_EMAIL=you@example.com\n' > .env
+curl -fsSLO https://raw.githubusercontent.com/ownlabs-dev/owncms/main/docker-compose.yml
+docker compose up -d
+```
+
+To try it on your own computer, build it from source. You need Go (the version in `go.mod`) and Node.js.
 
 ```sh
 git clone https://github.com/ownlabs-dev/owncms.git && cd owncms

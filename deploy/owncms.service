@@ -1,0 +1,74 @@
+# OwnCMS as a service on a plain server (without containers).
+# Step by step, with the reverse proxy: the wiki page "systemd".
+#
+#   useradd --system --home-dir /var/lib/owncms --shell /usr/sbin/nologin owncms
+#   install -m 0755 owncms /usr/local/bin/owncms
+#   install -m 0644 deploy/owncms.service /etc/systemd/system/owncms.service
+#   install -d -m 0750 /etc/owncms
+#   printf 'OWNCMS_URL=https://cms.example.com\n' > /etc/owncms/owncms.env
+#   systemctl daemon-reload && systemctl enable --now owncms
+#   journalctl -u owncms | grep setup_code
+#
+# Lost admin password:
+#   sudo -u owncms /usr/local/bin/owncms admin reset-password -data /var/lib/owncms you@example.com
+#
+# Settings go into /etc/owncms/owncms.env as OWNCMS_<FLAG> (see the wiki
+# page "Reference"). Data lives in /var/lib/owncms. The web interface
+# listens on 127.0.0.1:8080 for a reverse proxy (e.g. Caddy) that serves
+# HTTPS.
+
+[Unit]
+Description=OwnCMS content management system
+Documentation=https://github.com/ownlabs-dev/owncms/wiki
+After=network-online.target
+Wants=network-online.target
+# With Postgres on the same server, start after it:
+# After=network-online.target postgresql.service
+
+[Service]
+Type=simple
+User=owncms
+Group=owncms
+StateDirectory=owncms
+StateDirectoryMode=0700
+Environment=OWNCMS_DATA=/var/lib/owncms
+Environment=OWNCMS_LISTEN=127.0.0.1:8080
+Environment=OWNCMS_TRUSTED_PROXIES=127.0.0.1/32,::1/128
+EnvironmentFile=-/etc/owncms/owncms.env
+ExecStart=/usr/local/bin/owncms serve
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=40s
+
+# No capability at all: port 8080 needs none.
+CapabilityBoundingSet=
+AmbientCapabilities=
+NoNewPrivileges=yes
+
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+# No MemoryDenyWriteExecute: the AVIF encoder compiles its WebAssembly to
+# machine code at run time.
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+UMask=0077
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

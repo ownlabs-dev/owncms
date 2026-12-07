@@ -1,5 +1,7 @@
 .git
 .github
+.claude
+.okf
 .dockerignore
 Dockerfile
 docker-compose*.yml
@@ -8,6 +10,8 @@ docker-compose*.yml
 bin
 dist
 data
+wiki
+docs
 web/node_modules
 web/dist
 internal/webui/dist

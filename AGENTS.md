@@ -40,7 +40,9 @@ internal/store/        data in ablage repositories (repos.go), SQLite or Postgre
 internal/webui/        serves the embedded web interface (build tag webui; dist/ is built from web/)
 internal/timeouts/     time limits of the HTTP server
 web/                   the web interface: React + Vite + ui-sdk (see web/AGENTS.md)
-scripts/               commit-type.sh, the Conventional Commits check
+scripts/               commit-type.sh (the Conventional Commits check), next-version.sh (the release version), image-test.sh
+deploy/                owncms.service, the systemd unit
+Dockerfile             the image ghcr.io/ownlabs-dev/owncms; docker-compose*.yml run it behind Caddy, with SQLite or Postgres
 wiki/                  user documentation (copied to the GitHub wiki on every push to main)
 docs/images/           the mark and logos, for the README
 .okf/                  project knowledge bundle (Open Knowledge Format), see below
@@ -97,6 +99,8 @@ cd web && npm ci && npm run lint && npm test -- --run && npm run build
 make build                     # web build, then bin/owncms with -tags webui
 make okf                       # the .okf bundle (Python 3.11+, uv)
 scripts/commit-type_test.sh    # the commit check
+scripts/next-version_test.sh   # the release version
+docker build -t owncms:test . && scripts/image-test.sh owncms:test   # the image, end to end
 ```
 
 Node comes from nvm on the maintainer's machine: load it first

@@ -41,6 +41,8 @@ jobs:
         run: go test ./internal/diff -run '^$' -fuzz FuzzLines -fuzztime 20s
       - name: Test the commit check
         run: scripts/commit-type_test.sh
+      - name: Test the release version
+        run: scripts/next-version_test.sh
 
   web:
     runs-on: ubuntu-latest

@@ -32,6 +32,23 @@ program, on your own server.
   [backups](https://github.com/ownlabs-dev/owncms/wiki/Backups) to object
   storage, SFTP or a folder.
 
+## Quick start with Docker
+
+On a server with Docker, with the name pointed at it:
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/ownlabs-dev/owncms/main/docker-compose.yml
+printf 'OWNCMS_DOMAIN=cms.example.com\nOWNCMS_ACME_EMAIL=you@example.com\n' > .env
+docker compose up -d
+docker compose logs owncms | grep setup_code
+```
+
+Open `https://cms.example.com/admin/` and create the first administrator
+with the setup code. Caddy in front gets the certificate; with Postgres,
+without Docker, or behind your own proxy: the wiki pages
+[Docker](https://github.com/ownlabs-dev/owncms/wiki/Docker) and
+[systemd](https://github.com/ownlabs-dev/owncms/wiki/systemd).
+
 ## Quick start (from source)
 
 You need Go (the version in [`go.mod`](go.mod)) and Node.js.
