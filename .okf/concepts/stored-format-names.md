@@ -3,8 +3,11 @@ type: Concept
 title: Stored-format names
 description: Names that are part of stored data, cookies or clients' configuration and must never change once released.
 tags: [compatibility, stored-format]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T21:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T07:00:00Z }
 sources:
+  - id: activity-go
+    resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/store/activity.go
+    title: internal/store/activity.go
   - id: api-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/api/api.go
     title: internal/api/api.go
@@ -32,6 +35,7 @@ sources:
 | `owncms:storage:<storage id>` | purpose of the sealed keys of a storage for media | the storage can no longer be reached |
 | `twofactor:<sesam user id>` | purpose of authenticator app secrets (sesam's) | two-factor sign-in stops working |
 | `_pending` after the session cookie's name; `two_factor_required`, `invalid_code`, `sign_in_expired` | the waiting sign-in and its error codes | the sign-in screen |
+| `token`, `user`, `site`, `storage` | `activity.target_kind`, and `targetKind` in the activity log's answer | entries no longer point to what they are about |
 
 Purpose strings are added here when the first secret is sealed.[^api-go] [^tokens-go]
 

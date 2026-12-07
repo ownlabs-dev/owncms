@@ -3,8 +3,11 @@ type: Subsystem
 title: Control
 description: internal/control, the single place of OwnCMS's operations, with sign-in, tokens and the activity log.
 tags: [control, permissions]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T07:00:00Z }
 sources:
+  - id: activity-go
+    resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/store/activity.go
+    title: internal/store/activity.go
   - id: control-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/control/control.go
     title: internal/control/control.go
@@ -36,5 +39,16 @@ See [Sign-in with sesam](/decisions/sesam-sign-in.md) and
 content will be recorded as revisions as well (see
 [Content model](/concepts/content-model.md)).
 
+Entries about something with a page of its own (an access token, a person,
+a site, a storage) are written with `recordAbout`, which also keeps the
+thing's kind and id (`target_kind`, `target_id`). When the log is read,
+`Activities` checks for the page of entries which of those still exist, one
+query per kind and no joins, and answers `targetKind` only for those; access
+tokens count only when they are the reader's own, since nobody sees another
+person's tokens. The web interface links an entry's name only when
+`targetKind` is there, so nothing points to what was deleted or removed.
+Entries written before the ids were kept have none and link nowhere.[^activity-go]
+
 [^control-go]: internal/control/control.go
+[^activity-go]: internal/store/activity.go
 [^signin-go]: internal/control/signin.go
