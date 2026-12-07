@@ -3,7 +3,7 @@ type: Subsystem
 title: Store
 description: The data in typed ablage repositories on SQLite or Postgres, with sesam's tables in the same store.
 tags: [store, database]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T08:00:00Z }
 sources:
   - id: store-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/store/store.go
@@ -40,7 +40,9 @@ the URL from `-database` with up to 10 connections. Both migrate at start;
 
 Schema changes are changes to the row structs; ablage only adds tables,
 fields and indexes. No joins: batch-load related rows. Inside a transaction
-only the repositories bound to it are used. See
+only the repositories bound to it are used. The one exception to
+ablage-only is [Search](/subsystems/search.md): an FTS5 table and
+triggers on SQLite, a generated column and a GIN index on Postgres. See
 [SQLite and Postgres from the start](/decisions/sqlite-and-postgres.md).
 
 [^store-go]: internal/store/store.go

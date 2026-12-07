@@ -3,7 +3,7 @@ type: Subsystem
 title: Endpoint for AI programs
 description: The MCP endpoint at /api/mcp, stateless, access tokens only, tools on top of internal/control.
 tags: [mcp, ai]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T08:00:00Z }
 sources:
   - id: handler-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/mcp/handler.go
@@ -47,6 +47,7 @@ sessions. Building a server with four types costs about 9 ms (measured in
 | `update_site` | admins who see the site; takes the `version` it was read at |
 | `list_content_types`, `describe_content_type` | everyone who sees the site; `describe_content_type` adds the entry's JSON Schema, `describe_site` lists the types |
 | `list_entries`, `get_entry`, `create_entry`, `update_entry`, `publish_entry`, `unpublish_entry`, `archive_entry`, `delete_entry`, `restore_entry` | admins and editors who see the site; every change needs a `reason`; values as the entry schema says |
+| `search` | everyone who sees the site, read-only tokens too; drafts by default, `status: published` for what visitors read (see [Search](/subsystems/search.md)) |
 | `list_revisions`, `diff_revisions`, `revert_entry` | an entry's history; reverting needs a writer and a `reason` |
 | `create_content_type`, `update_content_type`, `delete_content_type` | admins who see the site; the schema goes in as an object, `update` replaces it whole |
 

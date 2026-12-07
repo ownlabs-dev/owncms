@@ -10,6 +10,7 @@
 - [[Entries|Entries]]
 - [[Media|Media]]
 - [[Reading content|Reading-Content]]
+- [[Search|Search]]
 - [[People|People]]
 - [[Two-factor sign-in|Two-Factor]]
 - [[AI programs|AI-programs]]

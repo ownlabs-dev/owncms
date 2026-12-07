@@ -34,6 +34,7 @@ password, never by a program with a token.
 | `create_content_type`, `update_content_type`, `delete_content_type` | define content types and their fields (administrators; see [[Content types|Content-Types]]) |
 
 | `list_entries`, `get_entry` | the entries of a content type, and one with its draft and published values |
+| `search` | find entries of a site by words in their title and text, drafts or what is published (see [[Search|Search]]) |
 | `create_entry`, `update_entry` | write a draft (values as in `describe_content_type`'s entry schema); a change names only the fields it changes |
 | `publish_entry`, `unpublish_entry`, `archive_entry` | what visitors read; only when the person asked |
 | `delete_entry`, `restore_entry` | the bin, for 30 days |
