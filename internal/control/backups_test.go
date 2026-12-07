@@ -313,3 +313,52 @@ func TestBackupCode(t *testing.T) {
 type errorString string
 
 func (e errorString) Error() string { return string(e) }
+
+// Backups to real servers: MinIO and an SFTP server from depot's test
+// services (see TestStoragesOnServers); skipped without them.
+func TestBackupsOnServers(t *testing.T) {
+	services := serviceStorages(t)
+	if len(services) == 0 {
+		t.Skip("no test services (DEPOT_TEST_S3_ENDPOINT, DEPOT_TEST_SFTP_ADDR)")
+	}
+	ctx := context.Background()
+	storetest.Each(t, func(t *testing.T, st *store.Store) {
+		svc, admin, _ := backupService(t, st)
+		for kind, n := range services {
+			set := n.Settings
+			if kind == "s3" {
+				set.Prefix += "/backups-" + strings.ToLower(randomString(6))
+			} else {
+				// Its own folder on the server, which must exist.
+				dir := "backups-" + strings.ToLower(randomString(6))
+				ls, err := target.Open(ctx, set, n.Secrets)
+				if err != nil {
+					t.Fatal(err)
+				}
+				ls.Put(ctx, dir+"/.keep", strings.NewReader("x"), 1, nil)
+				ls.Close()
+				set.Root += "/" + dir
+			}
+			added, err := svc.AddBackupTarget(ctx, admin, NewBackupTarget{Name: n.Name, Settings: set, Secrets: n.Secrets,
+				Retention: &BackupRetention{Last: 5}})
+			if err != nil {
+				t.Fatalf("%s: %v", kind, err)
+			}
+			if res, err := svc.TestBackupTarget(ctx, admin, added.Target.ID); err != nil || res.State != "ours" {
+				t.Fatalf("%s: test %+v %v", kind, res, err)
+			}
+			for range 2 {
+				svc.runBackup(ctx, added.Target.ID, triggerManual, time.Time{})
+			}
+			runs, _ := svc.BackupRuns(ctx, admin, added.Target.ID, 0)
+			// Incremental: the second backup does not upload the media again.
+			if len(runs) != 2 || runs[0].Status != store.BackupSucceeded || runs[0].Parts[2].Name != "media" || runs[0].Parts[2].NewBytes != 0 {
+				t.Fatalf("%s: runs %+v", kind, runs)
+			}
+			snaps, err := svc.BackupSnapshots(ctx, admin, added.Target.ID)
+			if err != nil || len(snaps) != 2 {
+				t.Fatalf("%s: snapshots %+v %v", kind, snaps, err)
+			}
+		}
+	})
+}

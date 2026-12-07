@@ -155,7 +155,7 @@ func RestoreDataDir(ctx context.Context, r *repo.Repo, snapshotID, dataDir strin
 		}
 		defer target.Close()
 		if err := target.CheckEmpty(ctx); err != nil {
-			return rep, fmt.Errorf("%w: the database %w (restore into an empty database)", ErrInTheWay, err)
+			return rep, fmt.Errorf("%w: %w (restore into an empty database)", ErrInTheWay, err)
 		}
 	}
 	if err := os.MkdirAll(dataDir, 0o700); err != nil {

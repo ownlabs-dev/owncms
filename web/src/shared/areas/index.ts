@@ -2,6 +2,7 @@
 // called the same everywhere (rules in web/AGENTS.md).
 export const AREA = {
   activity: 'Activity',
+  backups: 'Backups',
   people: 'People',
   sites: 'Sites',
   storage: 'Storage',
@@ -10,6 +11,7 @@ export const AREA = {
 
 // What the header buttons of the lists say. "Add …" creates something.
 export const ADD = {
+  backup: 'Add a place for backups',
   contentType: 'Add content type',
   entry: 'Write a new entry',
   person: 'Add person',
