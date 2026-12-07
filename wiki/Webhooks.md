@@ -120,3 +120,21 @@ To let webhooks call a program on your own machine while trying them out,
 start OwnCMS with `-webhooks-allow-private` (see [[Reference|Reference]]):
 it then also calls `localhost`, addresses in the local network and plain
 `http://` addresses. Never use it in production.
+The form for a webhook's address says so while it is on.
+
+As an environment variable it is `OWNCMS_WEBHOOKS_ALLOW_PRIVATE=true`. With
+the compose file for [[Docker|Docker]], add it to the `owncms` service, for
+example in a `docker-compose.override.yml` next to it (Compose reads that
+file by itself; if `.env` sets `COMPOSE_FILE`, add it there):
+
+```yaml
+services:
+  owncms:
+    environment:
+      OWNCMS_WEBHOOKS_ALLOW_PRIVATE: "true"
+```
+
+Then `docker compose up -d`. From inside the container, the computer it
+runs on is not `localhost`: with Docker Desktop use
+`http://host.docker.internal:<port>/…`, or put the receiving program into
+the same Compose project and call it by its service name.

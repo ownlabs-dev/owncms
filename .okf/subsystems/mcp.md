@@ -3,7 +3,7 @@ type: Subsystem
 title: Endpoint for AI programs
 description: The MCP endpoint at /api/mcp, stateless, access tokens only, tools on top of internal/control.
 tags: [mcp, ai]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T08:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-07T18:00:00Z }
 sources:
   - id: handler-go
     resource: https://github.com/ownlabs-dev/owncms/blob/main/internal/mcp/handler.go
@@ -22,7 +22,9 @@ requests are refused; the session cookie is never accepted.[^handler-go]
 Each tool is registered with `add`, which hands the authenticated actor to
 the handler and turns a `control.Error` into a tool error with its message;
 internal errors are logged and reported as "Something went wrong on the
-server."
+server." Entries are named by id or `<type>/<slug>`; a reference
+without "/" that is no id (often a bare slug) is answered with how to name
+an entry (`entryRefNotFound` in `internal/control/entries.go`).
 
 # A server per request
 

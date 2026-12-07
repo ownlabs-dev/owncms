@@ -1,11 +1,11 @@
-# Media
+# Images and files
 
 Images and files belong to a site. Entries use them through **medium
-fields** (see [[Content types|Content-Types]]), and websites get them from
+fields** (see [[Fields and types|Content-Types]]), and websites get them from
 the read API (see [[Reading content|Reading-Content]]).
 
 Administrators and editors who work on a site upload, change and delete
-its media, in the administration under the site's **Media**, through the
+its images and files, in the administration under the site's **Images and files**, through the
 API or as an AI program (see [[AI programs|AI-programs]]).
 
 ## What can be uploaded
@@ -18,8 +18,10 @@ API or as an AI program (see [[AI programs|AI-programs]]).
 
 OwnCMS finds the kind of a file in its content, not in its name or in what
 the uploading program claims. Web pages and programs are never accepted. A
-file may be up to 50 MB; `-max-upload` changes the limit (see
-[[Reference|Reference]]).
+file may be up to 50 MB unless `-max-upload` says otherwise (see
+[[Reference|Reference]]). The compose file for Docker sets 32 MB
+(`OWNCMS_MAX_UPLOAD` in `.env`, see [[Docker|Docker]]); behind a reverse
+proxy of your own, its limit for request bodies counts too.
 
 Images get their width and height; for photos turned by the camera, as
 they are seen. The file name is
@@ -32,7 +34,7 @@ Every image can have an alternative text per language of the site. It
 describes what the image shows, for people who cannot see it and for
 search engines. Websites get it with the image.
 
-## Using media in entries
+## Using images and files in entries
 
 A medium field holds a medium of the same site, or several when it allows
 more than one. An entry can only be saved with media that exist on its
@@ -45,7 +47,7 @@ publish them) first. A deleted medium is gone for good.
 The content of a medium never changes. To replace an image, upload the new
 one and choose it in the entries.
 
-## Where media are kept
+## Where images and files are kept
 
 The content of media is kept in the data directory under `media/` unless
 another place is chosen; [[Backups|Backups]] hold it with the database. Uploads

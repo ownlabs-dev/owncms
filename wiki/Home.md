@@ -9,9 +9,9 @@ OwnCMS is a content management system built for AI programs first, in one Go pro
 - [[Getting Started|Getting-Started]]: run OwnCMS and create the first administrator
 - [[Two-factor sign-in|Two-Factor]]: a code from an app after the password
 - [[People|People]]: administrators and editors, on all sites or some
-- [[Content types|Content-Types]]: the kinds of content of a site and their fields
+- [[Fields and types|Content-Types]]: the kinds of content of a site and their fields
 - [[Entries|Entries]]: writing, publishing and the bin
-- [[Media|Media]]: images and files, alternative texts, using them in entries
+- [[Images and files|Media]]: images and files, alternative texts, using them in entries
 - [[Reading content|Reading-Content]]: how your website reads the content, keys and previews
 - [[Search|Search]]: finding entries by their words, in the administration, for AI programs and websites
 - [[Webhooks|Webhooks]]: calling your website or build when entries are published, unpublished or deleted

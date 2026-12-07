@@ -68,9 +68,13 @@ CONTRIBUTING.md        building, testing, running it locally; SECURITY.md: repor
   Never rename or retype a field. No joins: batch-load related rows. Inside
   a transaction use only the repositories bound to it.
 - **Stored-format names are frozen once released:** the token prefix
-  `ocm_`, the key prefixes `ocmr_`/`ocmp_`, the read API's paths and parameters, the cookies `owncms_session`/`__Host-owncms_session`, the headers
-  `X-Owncms-Request`/`X-Owncms-Build`, the attempt-counter keys `owncms:…`
-  and the purpose strings of sealed secrets
+  `ocm_`, the key prefixes `ocmr_`/`ocmp_`, the webhook secret prefix
+  `ocmw_`, the read API's paths and parameters, the cookies
+  `owncms_session`/`__Host-owncms_session`, the headers
+  `X-Owncms-Request`/`X-Owncms-Build`, the webhook deliveries' headers
+  (`X-Owncms-Event`/`-Delivery`/`-Signature`), events and payload, the
+  error codes for programs, the backup format, the attempt-counter keys
+  `owncms:…` and the purpose strings of sealed secrets
   ([list](.okf/concepts/stored-format-names.md)).
 - **Errors are read by people and AI programs.** `control.Error` messages
   are passed to MCP clients as they are: say what is wrong and what to do

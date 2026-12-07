@@ -36,7 +36,7 @@ command line wins. `backup` and `restore` take only `OWNCMS_DATA` and
 
 | Flag | Default | Meaning |
 |------|---------|---------|
-| `-data` | `/data` | data directory: the secret key, the SQLite database, uploaded images and files (unless they are kept elsewhere, see [[Media|Media]]) |
+| `-data` | `/data` | data directory: the secret key, the SQLite database, uploaded images and files (unless they are kept elsewhere, see [[Images and files|Media]]) |
 | `-database` | empty | Postgres to keep the data in, as `postgres://user:password@host:5432/name?sslmode=require`; empty keeps it in SQLite in the data directory. Prefer `OWNCMS_DATABASE`: a flag with a password shows in the list of processes |
 | `-listen` | `:8080` | address of the web interface and the API, plain HTTP behind a reverse proxy |
 | `-trusted-proxies` | empty | addresses or CIDRs of reverse proxies whose `X-Forwarded-For` and `X-Forwarded-Proto` are believed, separated by commas |
