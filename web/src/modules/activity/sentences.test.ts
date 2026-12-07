@@ -79,6 +79,13 @@ describe('describeDetail', () => {
     ['storage.update', 'SFTP u1@box.example.com:23 in owncms', 'Server over SFTP: u1@box.example.com:23 in owncms'],
     ['webhook.create', 'build.example.com; entry.publish, entry.delete', 'Calls build.example.com · When entries are published, deleted'],
     ['webhook.update', 'address hooks.example.com; events entry.unpublish; turned off', 'Now calls hooks.example.com · When entries are unpublished · Turned off'],
+    [
+      'webhook.create',
+      'build.example.com; entry.publish; headers Authorization',
+      'Calls build.example.com · When entries are published · Sends the headers Authorization',
+    ],
+    ['webhook.update', 'headers Authorization, X-Api-Key', 'Sends the headers Authorization, X-Api-Key'],
+    ['webhook.update', 'no headers', 'Sends no extra headers'],
     ['webhook.delete', 'build.example.com', 'Called build.example.com'],
     ['webhook.redeliver', 'entry.publish', 'Published'],
     ['medium.upload', 'image/svg+xml, 2 KB', 'Drawing · 2 KB'],

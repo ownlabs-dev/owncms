@@ -10,7 +10,8 @@ import (
 )
 
 // Webhook is an address of a site that is called when its content
-// changes. Secret is the sealed signing secret.
+// changes. Secret is the sealed signing secret, Headers the sealed extra
+// headers ("" when there are none).
 type Webhook struct {
 	ID        string
 	SiteID    string
@@ -20,6 +21,7 @@ type Webhook struct {
 	Types     []string
 	Enabled   bool
 	Secret    string
+	Headers   string
 	Version   int64
 	CreatedAt time.Time
 	UpdatedAt time.Time
@@ -77,7 +79,7 @@ var (
 
 func webhookOf(r webhookRow) Webhook {
 	return Webhook{ID: r.ID, SiteID: r.SiteID, Name: r.Name, URL: r.URL, Events: nonNil(r.Events), Types: nonNil(r.Types),
-		Enabled: r.Enabled, Secret: r.Secret, Version: r.Version, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
+		Enabled: r.Enabled, Secret: r.Secret, Headers: r.Headers, Version: r.Version, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt,
 		CreatedBy: r.CreatedBy, UpdatedBy: r.UpdatedBy}
 }
 
@@ -99,7 +101,7 @@ func deliveryOf(r webhookDeliveryRow) Delivery {
 func (s *Store) CreateWebhook(ctx context.Context, w Webhook) (Webhook, error) {
 	now := s.now()
 	row := webhookRow{ID: w.ID, SiteID: w.SiteID, Name: w.Name, URL: w.URL, Events: nonNil(w.Events), Types: nonNil(w.Types),
-		Enabled: w.Enabled, Secret: w.Secret, CreatedAt: now, UpdatedAt: now, CreatedBy: w.CreatedBy, UpdatedBy: w.CreatedBy}
+		Enabled: w.Enabled, Secret: w.Secret, Headers: w.Headers, CreatedAt: now, UpdatedAt: now, CreatedBy: w.CreatedBy, UpdatedBy: w.CreatedBy}
 	if err := s.r.webhooks.Create(ctx, &row); err != nil {
 		if errors.Is(err, ablage.ErrReference) {
 			return Webhook{}, errSiteNotFound
@@ -137,8 +139,8 @@ func (s *Store) Webhook(ctx context.Context, siteID, id string) (Webhook, error)
 	return webhookOf(row), nil
 }
 
-// UpdateWebhook changes a webhook's name, address, events, types, switch
-// and secret if its version is still w.Version.
+// UpdateWebhook changes a webhook's name, address, events, types, switch,
+// secret and headers if its version is still w.Version.
 func (s *Store) UpdateWebhook(ctx context.Context, w Webhook) (Webhook, error) {
 	var out webhookRow
 	err := s.tx(ctx, func(r repos) error {
@@ -150,6 +152,7 @@ func (s *Store) UpdateWebhook(ctx context.Context, w Webhook) (Webhook, error) {
 			return errWebhookChanged
 		}
 		cur.Name, cur.URL, cur.Events, cur.Types, cur.Enabled, cur.Secret = w.Name, w.URL, nonNil(w.Events), nonNil(w.Types), w.Enabled, w.Secret
+		cur.Headers = w.Headers
 		cur.UpdatedBy, cur.UpdatedAt = w.UpdatedBy, s.now()
 		if err := r.webhooks.Replace(ctx, &cur); err != nil {
 			if errors.Is(err, ablage.ErrStale) {

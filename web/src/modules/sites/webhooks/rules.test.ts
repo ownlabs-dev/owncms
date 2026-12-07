@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addressHost, addressProblem, deliveryOutcome, durationText, eventLabel, nameProblem, problemText, typesText } from './rules.ts'
+import { addressHost, addressProblem, deliveryOutcome, durationText, eventLabel, headerProblem, nameProblem, problemText, typesText, type HeaderRow } from './rules.ts'
 import type { Delivery } from './types.ts'
 
 const base: Delivery = {
@@ -51,5 +51,30 @@ describe('webhook rules', () => {
     const names = new Map([['post', 'Posts']])
     expect(typesText([], names)).toBe('Entries of every content type')
     expect(typesText(['post', 'page'], names)).toBe('Entries of Posts, page')
+  })
+})
+
+describe('extra headers', () => {
+  const row = (key: number, name: string, value = '', savedName: string | null = null): HeaderRow => ({ key, name, value, savedName })
+
+  it('wants a usable name and a value', () => {
+    expect(headerProblem(row(1, 'Authorization', 'Bearer x'), [])).toBeNull()
+    expect(headerProblem(row(1, ''), [])).toMatch(/name/)
+    expect(headerProblem(row(1, 'Bad Name', 'x'), [])).toMatch(/letters/)
+    expect(headerProblem(row(1, 'Content-Type', 'x'), [])).toMatch(/itself/)
+    expect(headerProblem(row(1, 'X-Owncms-Event', 'x'), [])).toMatch(/itself/)
+    expect(headerProblem(row(1, 'X-Key'), [])).toMatch(/value/)
+    expect(headerProblem(row(1, 'X-Key', 'a\nb'), [])).toMatch(/line breaks/)
+  })
+
+  it('keeps a saved value while the name stays', () => {
+    expect(headerProblem(row(1, 'authorization', '', 'Authorization'), [])).toBeNull()
+    expect(headerProblem(row(1, 'X-Other', '', 'Authorization'), [])).toMatch(/value/)
+  })
+
+  it('refuses a name twice', () => {
+    const rows = [row(1, 'X-Key', 'a'), row(2, 'x-key', 'b')]
+    expect(headerProblem(rows[0], rows)).toBeNull()
+    expect(headerProblem(rows[1], rows)).toMatch(/twice/)
   })
 })

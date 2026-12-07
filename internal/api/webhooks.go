@@ -9,7 +9,7 @@ import (
 
 // Webhooks of a site (control.Webhook): {ref} is the site's id or key.
 // The secret is answered only when a webhook is made and when it is
-// replaced.
+// replaced; of the extra headers only the names are ever answered.
 func (s *Server) webhookRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/sites/{ref}/webhooks", s.listWebhooks)
 	mux.HandleFunc("POST /api/sites/{ref}/webhooks", s.createWebhook)
@@ -35,34 +35,36 @@ func (s *Server) getWebhook(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) createWebhook(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		Name    string   `json:"name"`
-		URL     string   `json:"url"`
-		Events  []string `json:"events"`
-		Types   []string `json:"types"`
-		Enabled *bool    `json:"enabled"`
+		Name    string                  `json:"name"`
+		URL     string                  `json:"url"`
+		Events  []string                `json:"events"`
+		Types   []string                `json:"types"`
+		Enabled *bool                   `json:"enabled"`
+		Headers []control.WebhookHeader `json:"headers"`
 	}
-	if !decodeJSON(w, r, &body, `{"name": "Rebuild the website", "url": "https://…", "events": ["entry.publish", "entry.unpublish", "entry.delete"], "types": []}`) {
+	if !decodeJSON(w, r, &body, `{"name": "Rebuild the website", "url": "https://…", "events": ["entry.publish", "entry.unpublish", "entry.delete"], "types": [], "headers": [{"name": "Authorization", "value": "Bearer …"}]}`) {
 		return
 	}
 	v, err := s.Control.CreateWebhook(r.Context(), actorOf(r), r.PathValue("ref"), control.NewWebhook{Name: body.Name, URL: body.URL,
-		Events: body.Events, Types: body.Types, Enabled: body.Enabled})
+		Events: body.Events, Types: body.Types, Enabled: body.Enabled, Headers: body.Headers})
 	answer(w, http.StatusCreated, v, err)
 }
 
 func (s *Server) updateWebhook(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		Version int64     `json:"version"`
-		Name    *string   `json:"name"`
-		URL     *string   `json:"url"`
-		Events  *[]string `json:"events"`
-		Types   *[]string `json:"types"`
-		Enabled *bool     `json:"enabled"`
+		Version int64                    `json:"version"`
+		Name    *string                  `json:"name"`
+		URL     *string                  `json:"url"`
+		Events  *[]string                `json:"events"`
+		Types   *[]string                `json:"types"`
+		Enabled *bool                    `json:"enabled"`
+		Headers *[]control.WebhookHeader `json:"headers"`
 	}
-	if !decodeJSON(w, r, &body, `{"version": 2, "name": "…", "url": "https://…", "events": ["entry.publish"], "types": ["post"], "enabled": true}`) {
+	if !decodeJSON(w, r, &body, `{"version": 2, "name": "…", "url": "https://…", "events": ["entry.publish"], "types": ["post"], "enabled": true, "headers": [{"name": "Authorization"}]}`) {
 		return
 	}
 	v, err := s.Control.UpdateWebhook(r.Context(), actorOf(r), r.PathValue("ref"), r.PathValue("id"), control.WebhookChange{
-		Version: body.Version, Name: body.Name, URL: body.URL, Events: body.Events, Types: body.Types, Enabled: body.Enabled})
+		Version: body.Version, Name: body.Name, URL: body.URL, Events: body.Events, Types: body.Types, Enabled: body.Enabled, Headers: body.Headers})
 	answer(w, http.StatusOK, v, err)
 }
 

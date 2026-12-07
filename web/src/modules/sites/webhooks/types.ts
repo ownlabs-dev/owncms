@@ -30,6 +30,8 @@ export type Webhook = {
   // Content types whose entries count; empty: all.
   types: string[]
   enabled: boolean
+  // Names of the extra headers sent with every call; their values are never sent back.
+  headers: string[]
   version: number
   created_at: string
   created_by: string
@@ -46,4 +48,8 @@ export type WebhookInput = {
   events: WebhookEvent[]
   types: string[]
   enabled: boolean
+  // The complete list; a header without a value keeps its saved value.
+  headers?: WebhookHeader[]
 }
+
+export type WebhookHeader = { name: string; value?: string }

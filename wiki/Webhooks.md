@@ -15,6 +15,7 @@ below `/api/sites/<site>/webhooks`).
 | Events | which changes are sent: published, unpublished, archived, deleted (to the bin), restored (from the bin) |
 | Content types | all of them, or only entries of some |
 | On | turned off, nothing is sent until it is turned on again (a test event still works) |
+| Extra headers | up to 10 headers sent with every call, for receivers that want a key, such as `Authorization: Bearer <token>` (see [below](#calling-a-deploy-hook)) |
 
 When the webhook is added, OwnCMS shows its **secret** once. Give it to the
 program that receives the calls; it uses it to check that a call really
@@ -65,6 +66,33 @@ Headers:
 | `X-Owncms-Signature` | `t=<unix time>,v1=<signature>`, see below |
 | `Content-Type` | `application/json` |
 | `User-Agent` | `OwnCMS/<version>` |
+
+plus the webhook's extra headers.
+
+## Extra headers
+
+A receiver that wants a key with every call, such as a deploy hook of a
+hosting service, gets it as an extra header. Each has a name (`Authorization`,
+`X-Api-Key`, …) and a value. Values are sealed with the data directory's
+`secret.key` like the webhook's secret and never shown again, not in the
+API, to AI programs or in the activity log; only the names are. To change a
+value, enter the new one; a header whose value field is left empty keeps
+its saved value. The headers OwnCMS sets itself (the ones above, `Host`,
+`Content-Length` and the like) cannot be chosen.
+
+### Calling a deploy hook
+
+To rebuild a website hosted on Coolify after something was published, use
+its deploy webhook (in Coolify: the resource's **Webhooks**, and an API token
+with the right to deploy under **Keys & Tokens**):
+
+| Setting | Value |
+|---------|-------|
+| Address | `https://<your Coolify>/api/v1/deploy?uuid=<resource uuid>&force=false` |
+| Extra header | name `Authorization`, value `Bearer <API token>` |
+
+Other services that start a build with a `POST` to an address and a key in a
+header work the same way.
 
 ## Checking that a call comes from OwnCMS
 

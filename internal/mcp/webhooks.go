@@ -42,13 +42,14 @@ type webhookInfo struct {
 	Events    []string      `json:"events" jsonschema:"the events sent to it"`
 	Types     []string      `json:"types" jsonschema:"the content types whose entries it hears about; empty: all"`
 	Enabled   bool          `json:"enabled" jsonschema:"whether events are sent to it"`
+	Headers   []string      `json:"headers" jsonschema:"the names of the extra headers sent with every delivery; their values are never shown"`
 	Version   int64         `json:"version" jsonschema:"pass it to update_webhook, so a change made by someone else in between is not overwritten"`
 	CreatedBy string        `json:"created_by" jsonschema:"who added it"`
 	Last      *deliveryInfo `json:"last_delivery,omitempty" jsonschema:"the newest delivery"`
 }
 
 func webhookOf(w control.Webhook) webhookInfo {
-	v := webhookInfo{ID: w.ID, Name: w.Name, URL: w.URL, Events: w.Events, Types: w.Types, Enabled: w.Enabled, Version: w.Version, CreatedBy: w.CreatedBy}
+	v := webhookInfo{ID: w.ID, Name: w.Name, URL: w.URL, Events: w.Events, Types: w.Types, Enabled: w.Enabled, Headers: w.Headers, Version: w.Version, CreatedBy: w.CreatedBy}
 	if w.Last != nil {
 		d := deliveryOf(*w.Last)
 		v.Last = &d
@@ -65,26 +66,41 @@ type newWebhookOutput struct {
 	Secret string `json:"secret" jsonschema:"the signing secret; it is shown only now. The receiver checks the X-Owncms-Signature header with it"`
 }
 
+type headerInput struct {
+	Name  string `json:"name" jsonschema:"the header's name, e.g. Authorization or X-Api-Key"`
+	Value string `json:"value,omitempty" jsonschema:"its value, e.g. Bearer <token>; kept secret and never shown again. In update_webhook leave it empty to keep the saved value"`
+}
+
+func headersOf(in []headerInput) []control.WebhookHeader {
+	out := make([]control.WebhookHeader, len(in))
+	for i, h := range in {
+		out[i] = control.WebhookHeader{Name: h.Name, Value: h.Value}
+	}
+	return out
+}
+
 const eventsHint = "entry.publish, entry.unpublish, entry.archive, entry.delete, entry.restore"
 
 type createWebhookInput struct {
-	Site    string   `json:"site" jsonschema:"the site's key or id"`
-	Name    string   `json:"name" jsonschema:"what it is for, e.g. Rebuild the website"`
-	URL     string   `json:"url" jsonschema:"the https address to call with a POST when an event happens"`
-	Events  []string `json:"events" jsonschema:"the events to send, from entry.publish, entry.unpublish, entry.archive, entry.delete, entry.restore"`
-	Types   []string `json:"types,omitempty" jsonschema:"keys of content types whose entries count; leave out for all"`
-	Enabled *bool    `json:"enabled,omitempty" jsonschema:"whether events are sent; default true"`
+	Site    string        `json:"site" jsonschema:"the site's key or id"`
+	Name    string        `json:"name" jsonschema:"what it is for, e.g. Rebuild the website"`
+	URL     string        `json:"url" jsonschema:"the https address to call with a POST when an event happens"`
+	Events  []string      `json:"events" jsonschema:"the events to send, from entry.publish, entry.unpublish, entry.archive, entry.delete, entry.restore"`
+	Types   []string      `json:"types,omitempty" jsonschema:"keys of content types whose entries count; leave out for all"`
+	Enabled *bool         `json:"enabled,omitempty" jsonschema:"whether events are sent; default true"`
+	Headers []headerInput `json:"headers,omitempty" jsonschema:"extra headers sent with every delivery, for receivers that want a key, e.g. Authorization: Bearer <token> for a deploy hook; at most 10"`
 }
 
 type updateWebhookInput struct {
-	Site    string    `json:"site" jsonschema:"the site's key or id"`
-	ID      string    `json:"id" jsonschema:"the webhook's id from list_webhooks"`
-	Version int64     `json:"version,omitempty" jsonschema:"the version from list_webhooks; the change is refused if it changed since"`
-	Name    *string   `json:"name,omitempty" jsonschema:"new name; leave out to keep it"`
-	URL     *string   `json:"url,omitempty" jsonschema:"new address; leave out to keep it"`
-	Events  *[]string `json:"events,omitempty" jsonschema:"the complete new list of events; leave out to keep them"`
-	Types   *[]string `json:"types,omitempty" jsonschema:"the complete new list of content types, empty for all; leave out to keep them"`
-	Enabled *bool     `json:"enabled,omitempty" jsonschema:"turn sending on or off; leave out to keep it"`
+	Site    string         `json:"site" jsonschema:"the site's key or id"`
+	ID      string         `json:"id" jsonschema:"the webhook's id from list_webhooks"`
+	Version int64          `json:"version,omitempty" jsonschema:"the version from list_webhooks; the change is refused if it changed since"`
+	Name    *string        `json:"name,omitempty" jsonschema:"new name; leave out to keep it"`
+	URL     *string        `json:"url,omitempty" jsonschema:"new address; leave out to keep it"`
+	Events  *[]string      `json:"events,omitempty" jsonschema:"the complete new list of events; leave out to keep them"`
+	Types   *[]string      `json:"types,omitempty" jsonschema:"the complete new list of content types, empty for all; leave out to keep them"`
+	Enabled *bool          `json:"enabled,omitempty" jsonschema:"turn sending on or off; leave out to keep it"`
+	Headers *[]headerInput `json:"headers,omitempty" jsonschema:"the complete new list of extra headers, [] for none; a header given without a value keeps its saved value; leave out to keep them"`
 }
 
 type webhookRefInput struct {
@@ -127,22 +143,28 @@ func addWebhookTools(s *sdk.Server, svc *control.Service) {
 		Name:  "create_webhook",
 		Title: "Add a webhook",
 		Description: "Add an https address that is called with a signed POST when entries of the site change (" + eventsHint + "), " +
-			"for example to rebuild a static website. The signing secret is shown once; hand it to the user to keep, it is a secret. " +
+			"for example to rebuild a static website or start a deployment (with an Authorization header). The signing secret is shown once; hand it to the user to keep, it is a secret. " +
 			"Administrators only, and only when the user asked for one.",
 		Annotations: annotations("Add a webhook", false, false, false),
 	}, func(ctx context.Context, c call, in createWebhookInput) (newWebhookOutput, error) {
-		w, err := svc.CreateWebhook(ctx, c.actor, in.Site, control.NewWebhook{Name: in.Name, URL: in.URL, Events: in.Events, Types: in.Types, Enabled: in.Enabled})
+		w, err := svc.CreateWebhook(ctx, c.actor, in.Site, control.NewWebhook{Name: in.Name, URL: in.URL, Events: in.Events, Types: in.Types, Enabled: in.Enabled,
+			Headers: headersOf(in.Headers)})
 		return newWebhookOutput{webhookInfo: webhookOf(w.Webhook), Secret: w.Secret}, err
 	})
 
 	add(s, &sdk.Tool{
 		Name:        "update_webhook",
 		Title:       "Change a webhook",
-		Description: "Change a webhook's name, address, events, content types, or turn it on or off. Fields left out stay as they are. Administrators only.",
+		Description: "Change a webhook's name, address, events, content types or extra headers, or turn it on or off. Fields left out stay as they are. Administrators only.",
 		Annotations: annotations("Change a webhook", false, false, true),
 	}, func(ctx context.Context, c call, in updateWebhookInput) (webhookInfo, error) {
-		w, err := svc.UpdateWebhook(ctx, c.actor, in.Site, in.ID, control.WebhookChange{Version: in.Version, Name: in.Name, URL: in.URL,
-			Events: in.Events, Types: in.Types, Enabled: in.Enabled})
+		change := control.WebhookChange{Version: in.Version, Name: in.Name, URL: in.URL,
+			Events: in.Events, Types: in.Types, Enabled: in.Enabled}
+		if in.Headers != nil {
+			h := headersOf(*in.Headers)
+			change.Headers = &h
+		}
+		w, err := svc.UpdateWebhook(ctx, c.actor, in.Site, in.ID, change)
 		return webhookOf(w), err
 	})
 

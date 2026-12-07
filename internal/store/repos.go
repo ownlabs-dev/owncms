@@ -236,6 +236,9 @@ type webhookRow struct {
 	UpdatedAt time.Time
 	CreatedBy string
 	UpdatedBy string
+	// Headers are the extra headers sent with every delivery, as sealed
+	// JSON (purpose "owncms:webhook-headers:<id>"); "" when there are none.
+	Headers string
 }
 
 // webhookDeliveryRow is one event sent (or to be sent) to a webhook.
