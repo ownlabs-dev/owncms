@@ -6,14 +6,14 @@ require (
 	github.com/gen2brain/avif v0.6.0
 	github.com/gen2brain/webp v0.6.4
 	github.com/jackc/pgx/v5 v5.13.0
-	github.com/modelcontextprotocol/go-sdk v1.9.0
+	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/ownlabs-dev/ablage v0.5.0
 	github.com/ownlabs-dev/depot v0.3.0
 	github.com/ownlabs-dev/panzerschrank v0.2.0
-	github.com/ownlabs-dev/sesam/v2 v2.5.0
+	github.com/ownlabs-dev/sesam/v2 v2.5.1
 	golang.org/x/image v0.48.0
 	golang.org/x/text v0.44.0
-	modernc.org/sqlite v1.63.0
+	modernc.org/sqlite v1.64.0
 	rsc.io/qr v0.2.0
 )
 
